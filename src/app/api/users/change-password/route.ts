@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
         response.cookies.delete("token");
 
         return response;
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch (error) {
+        return NextResponse.json({ error: (error instanceof Error ? error.message : undefined) }, { status: 500 });
     }
 }

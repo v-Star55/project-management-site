@@ -31,7 +31,7 @@ export default function TicketReasonHistory({ ticket }: TicketReasonHistoryProps
       
       <div className="flex flex-col gap-3 bg-muted/10 border border-border/40 rounded-2xl p-5 max-h-[500px] overflow-y-auto no-scrollbar">
         {ticket.reasons && ticket.reasons.length > 0 ? (
-          ticket.reasons.map((r: any) => (
+          ticket.reasons.map((r) => (
             <div
               key={r.id}
               className={`flex gap-3 text-sm items-start p-3.5 rounded-xl border ${

@@ -18,11 +18,13 @@ export default function ReasonDialog({ open, onClose, onSubmit, actionType }: Re
   const overlayRef = useRef<HTMLDivElement>(null)
 
   // Reset reason when dialog opens/closes
-  useEffect(() => {
+  const [previousFormSource, setPreviousFormSource] = useState(false)
+  if (previousFormSource !== open) {
+    setPreviousFormSource(open)
     if (open) {
       setReason("")
     }
-  }, [open])
+  }
 
   // Close on Escape key
   useEffect(() => {

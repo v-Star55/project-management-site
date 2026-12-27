@@ -1,5 +1,6 @@
 "use client"
 
+import type { RequestError } from "@/types/api"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
@@ -31,7 +32,8 @@ export function NavUser({
       dispatch(clearUser());
       queryClient.clear();
       router.push("/login");
-    } catch (error: any) {
+    } catch (cause) {
+      const error = cause as RequestError
       toast.error(error.response?.data?.error || error.message, { position: "top-center" });
     }
   };

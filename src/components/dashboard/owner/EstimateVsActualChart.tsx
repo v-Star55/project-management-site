@@ -5,12 +5,12 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { EstimateVsActual } from "./types"
 import { BarChart3 } from "lucide-react"
 
-const ChartTooltip = ({ active, payload, label }: any) => {
+const ChartTooltip = ({ active, payload, label }: Partial<import("recharts").TooltipContentProps<number, string>>) => {
   if (!active || !payload?.length) return null
   return (
     <div className="bg-card border border-border/60 rounded-xl px-3 py-2 shadow-xl text-xs">
       <p className="font-bold text-foreground mb-1">{label}</p>
-      {payload.map((p: any, i: number) => (
+      {payload.map((p, i: number) => (
         <p key={i} className="flex items-center gap-1.5" style={{ color: p.color }}>
           <span className="font-semibold">{p.name}:</span>
           {p.value} hrs

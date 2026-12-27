@@ -52,8 +52,8 @@ export async function POST(request: NextRequest) {
         response.cookies.set("token", token, { httpOnly: true });
 
         return response;
-    } catch (error: any) {
+    } catch (error) {
         console.error(error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: (error instanceof Error ? error.message : undefined) }, { status: 500 });
     }
 }

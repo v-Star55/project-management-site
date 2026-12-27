@@ -225,7 +225,7 @@ async function main() {
     },
   });
 
-  const ticket103 = await prisma.ticket.create({
+  await prisma.ticket.create({
     data: {
       title: "Shopping Cart UI",
       description: "Design and implement the shopping cart interface.",
@@ -295,7 +295,7 @@ async function main() {
     },
   });
 
-  const ticket108 = await prisma.ticket.create({
+  await prisma.ticket.create({
     data: {
       title: "Order Management",
       description: "Build order tracking and management system.",
@@ -324,7 +324,7 @@ async function main() {
     },
   });
 
-  const ticket110 = await prisma.ticket.create({
+  await prisma.ticket.create({
     data: {
       title: "Project Setup",
       description: "Initialize the project with Next.js and configure tooling.",
@@ -339,7 +339,7 @@ async function main() {
     },
   });
 
-  const ticket111 = await prisma.ticket.create({
+  await prisma.ticket.create({
     data: {
       title: "Payment Gateway Integration",
       description: "Integrate Razorpay for payment processing.",

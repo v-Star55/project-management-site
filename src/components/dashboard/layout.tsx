@@ -1,5 +1,6 @@
 "use client"
 
+import type { RequestError } from "@/types/api"
 import * as React from "react"
 import { AppSidebar } from "@/components/app-sidebar"
 import { Separator } from "@/components/ui/separator"
@@ -75,7 +76,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // Redirect to login if user is unauthenticated (401 status)
   useEffect(() => {
     if (isError) {
-      const status = (error as any)?.response?.status
+      const status = (error as RequestError)?.response?.status
       if (status === 401) {
         router.push("/login")
       }
@@ -109,7 +110,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       if (section === "projects") {
         const projectId = segments[3]
         if (projectId && projectId !== "create") {
-          const project = projectsData?.find((p: any) => p.id === projectId)
+          const project = projectsData?.find((p: import("@/types/api").ProjectSummary) => p.id === projectId)
           const projectTitle = project?.title || "Project"
           
           items.push({
@@ -196,7 +197,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
 
     return items
-  }, [segments, user?.id, projectsData, tab, profileData])
+  }, [segments, user, projectsData, tab, profileData])
 
   if (isLoading) {
     return (

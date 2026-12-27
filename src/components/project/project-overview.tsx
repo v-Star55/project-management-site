@@ -1,10 +1,9 @@
 "use client"
 
-
 import { useQuery } from "@tanstack/react-query"
 import axios from "axios"
 import { format, differenceInDays } from "date-fns"
-import { TrendingUp, Users, Layers, Calendar, CheckCircle2, Clock, AlertTriangle, ShieldAlert, FolderOpen, ArrowRight, Crown, ChevronRight, Info } from "lucide-react";
+import { TrendingUp, Users, Layers, Calendar, CheckCircle2, Clock, AlertTriangle, ShieldAlert, FolderOpen, Crown, Info } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 
 import { ProjectDetail, formatDate, getInitials } from "./utils"
@@ -69,12 +68,12 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
   // 3. Compute Project Health Score
   const completionRate = totalTickets > 0 ? (completedTickets / totalTickets) * 100 : 100
   let healthScore = completionRate
-  
+
   // Apply penalties
   const blockedPenalty = blockedTickets * 15 // Heavy penalty for blocked tickets
   const highPriorityActiveCount = tickets.filter(t => t.priority === "high" && t.status !== "completed").length
   const highPriorityPenalty = highPriorityActiveCount * 5 // Penalty for uncompleted high priority tasks
-  
+
   // Penalty for past-due active tickets
   const now = new Date()
   const overdueActiveCount = tickets.filter(t => {
@@ -129,11 +128,11 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
     .sort((a, b) => {
       if (a.status === "completed" && b.status !== "completed") return 1
       if (a.status !== "completed" && b.status === "completed") return -1
-      
+
       const wA = priorityWeight[a.priority as keyof typeof priorityWeight] || 0
       const wB = priorityWeight[b.priority as keyof typeof priorityWeight] || 0
       if (wB !== wA) return wB - wA
-      
+
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
     .slice(0, 5)
@@ -145,7 +144,7 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start w-full">
       {/* LEFT COLUMN: Main Dashboard widgets */}
       <div className="lg:col-span-2 flex flex-col gap-6 w-full">
-        
+
         {/* Project Details Card */}
         <div className="bg-card border border-border/50 rounded-2xl p-5 shadow-sm flex flex-col gap-3">
           <div className="flex items-center justify-between border-b border-border/30 pb-2.5">
@@ -165,7 +164,7 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
               </span>
             </div>
           </div>
-          
+
           <p className="text-xs text-muted-foreground leading-relaxed">
             {projectData.description || "No description provided for this project."}
           </p>
@@ -277,7 +276,7 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
                 </span>
               )}
             </div>
-            
+
             <div className="space-y-4">
               {/* Progress Track */}
               <div className="relative flex items-center h-4 w-full">
@@ -337,7 +336,7 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
               <h3 className="text-sm font-bold text-foreground">Status Breakdown</h3>
               <p className="text-[11px] text-muted-foreground mt-0.5">Tickets by current status</p>
             </div>
-            
+
             {totalTickets === 0 ? (
               <div className="h-40 flex items-center justify-center text-xs text-muted-foreground italic">
                 No tickets to display.
@@ -361,7 +360,7 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
                       ))}
                     </Pie>
                     <Tooltip 
-                      content={({ active, payload }: any) => {
+                      content={({ active, payload }) => {
                         if (!active || !payload?.length) return null
                         const data = payload[0].payload
                         return (
@@ -374,7 +373,7 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
                     />
                   </PieChart>
                 </ResponsiveContainer>
-                
+
                 <div className="grid grid-cols-2 gap-x-3 gap-y-1 w-full text-[10px] font-semibold mt-2 text-muted-foreground">
                   {pieData.map((d, i) => (
                     <div key={i} className="flex items-center gap-1.5 truncate">
@@ -405,7 +404,7 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
                 <Layers className="size-8 text-muted-foreground/30 mb-2" />
                 <p className="text-xs font-bold text-foreground">No active groups or sprints</p>
                 <p className="text-[10px] text-muted-foreground max-w-[200px] mt-0.5">
-                  Create groups in the "Groups" tab to start tracking progress.
+                  Create groups in the &quot;Groups&quot; tab to start tracking progress.
                 </p>
               </div>
             ) : (
@@ -433,7 +432,7 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
                         </div>
                         <span className="text-[10px] font-black text-foreground shrink-0">{gProgress}%</span>
                       </div>
-                      
+
                       <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                         <div 
                           className="h-full bg-primary rounded-full transition-all duration-500"
@@ -532,7 +531,7 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
 
       {/* RIGHT COLUMN: Sticky Sidebars */}
       <div className="lg:col-span-1 flex flex-col gap-6 w-full lg:sticky lg:top-6">
-        
+
         {/* Project Health Score Circular Gauge */}
         <div className="bg-card border border-border/50 rounded-2xl p-5 shadow-sm text-center">
           <div className="text-left border-b border-border/30 pb-3 mb-4 flex items-center justify-between">
@@ -570,7 +569,7 @@ export default function ProjectOverview({ projectData }: ProjectOverviewProps) {
                 transform="rotate(-90 50 50)"
               />
             </svg>
-            
+
             <div className="absolute flex flex-col items-center">
               <span className="text-3xl font-black text-foreground">{Math.round(healthScore)}</span>
               <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Index</span>

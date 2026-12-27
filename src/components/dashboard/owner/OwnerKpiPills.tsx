@@ -1,6 +1,5 @@
 "use client"
 
-
 import { CheckCircle2, Clock, ClipboardList, PlayCircle } from "lucide-react";
 import { OwnerDashboardStats } from "./types"
 
@@ -14,15 +13,10 @@ export default function OwnerKpiPills({ stats }: OwnerKpiPillsProps) {
       ? Math.round((stats.completedCompanyTickets / stats.totalCompanyTickets) * 100)
       : 0
 
-  const hoursProgress =
-    stats.totalEstimatedHours > 0
-      ? Math.round((stats.totalLoggedHours / stats.totalEstimatedHours) * 100)
-      : 0
-
   return (
     <div className="w-full">
       <div className="w-full rounded-full border border-border/80 bg-muted/40 px-6 py-4 flex flex-wrap items-center justify-between md:justify-start gap-y-3 gap-x-6 shadow-xs text-xs font-medium">
-        
+
         <div className="flex items-center gap-2">
           <ClipboardList className="size-4 text-primary" />
           <span className="text-foreground">
@@ -60,8 +54,6 @@ export default function OwnerKpiPills({ stats }: OwnerKpiPillsProps) {
             <span className="text-muted-foreground font-semibold">Completed ({globalProgress}%)</span>
           </span>
         </div>
-
-
 
       </div>
     </div>

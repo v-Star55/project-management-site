@@ -1,9 +1,9 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import type { ProjectMember } from "@/components/project/utils"
+import type { RequestError } from "@/types/api"
+import React, { useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { useSelector } from "react-redux"
-import { RootState } from "@/lib/store"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
@@ -48,14 +48,6 @@ interface Project {
   id: string
   title: string
   isActive: boolean
-}
-
-interface TeamMember {
-  id: string
-  name: string
-  email: string
-  role: string
-  initials: string
 }
 
 interface ProjectGroup {
@@ -104,8 +96,6 @@ function DatePicker({ date, setDate, label }: DatePickerProps) {
 
 export default function CreateTicket({ open, onClose, defaultProjectId, defaultGroupId }: CreateTicketProps) {
   const queryClient = useQueryClient()
-  const { user } = useSelector((state: RootState) => state.user)
-  const companyId = user?.company?.id
 
   // Form States
   const [title, setTitle] = useState("")
@@ -120,7 +110,10 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
   const [estimatedHours, setEstimatedHours] = useState("")
 
   // Reset form state when sheet opens
-  useEffect(() => {
+  const formSource = { open, defaultProjectId, defaultGroupId }
+  const [previousFormSource, setPreviousFormSource] = useState<typeof formSource | null>(null)
+  if (!previousFormSource || previousFormSource.open !== open || previousFormSource.defaultProjectId !== defaultProjectId || previousFormSource.defaultGroupId !== defaultGroupId) {
+    setPreviousFormSource(formSource)
     if (open) {
       setTitle("")
       setDescription("")
@@ -133,7 +126,7 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
       setType("task")
       setEstimatedHours("")
     }
-  }, [open, defaultProjectId, defaultGroupId])
+  }
 
   // Fetch company projects
   const { data: projectsData, isLoading: isProjectsLoading } = useQuery({
@@ -149,7 +142,7 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
   const projects: Project[] = projectsData?.projects || []
 
   // Fetch details of the selected project (to get its members and admins)
-  const { data: selectedProjectData, isLoading: isProjectLoading } = useQuery({
+  const { data: selectedProjectData, isLoading: isProjectLoading } = useQuery<import("../project/utils").ProjectDetail>({
     queryKey: ["project-assignees", projectId],
     queryFn: async () => {
       if (!projectId) return null
@@ -162,13 +155,13 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
   const assignableMembers = React.useMemo(() => {
     if (!selectedProjectData) return []
 
-    const getDesignation = (u: any) => {
+    const getDesignation = (u: ProjectMember) => {
       return (u.designation && u.designation.trim()) || (u.role ? (u.role.charAt(0).toUpperCase() + u.role.slice(1)) : "");
     }
 
     const adminsList = (selectedProjectData.admins || [])
-      .filter((a: any) => a.role !== "client")
-      .map((a: any) => ({
+      .filter((a) => a.role !== "client")
+      .map((a) => ({
         id: a.id,
         name: a.name,
         displayName: a.name,
@@ -179,8 +172,8 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
       }))
 
     const membersList = (selectedProjectData.members || [])
-      .filter((m: any) => m.role !== "client")
-      .map((m: any) => ({
+      .filter((m) => m.role !== "client")
+      .map((m) => ({
         id: m.id,
         name: m.name,
         displayName: m.name,
@@ -210,7 +203,7 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
     enabled: open && !!projectId,
   })
 
-  const groups = groupsData || []
+  const groups = React.useMemo(() => groupsData || [], [groupsData])
 
   // Create Ticket Mutation
   const createTicketMutation = useMutation({
@@ -240,7 +233,7 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
       toast.success("Ticket created successfully!")
       onClose()
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       const errMsg = err.response?.data?.error || "Failed to create ticket"
       toast.error(errMsg)
     },
@@ -263,7 +256,7 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
     }
 
     if (groupId && groupId !== "none" && dueDate) {
-      const selectedGroup = groups.find((g: any) => g.id === groupId)
+      const selectedGroup = groups.find((g) => g.id === groupId)
       if (selectedGroup) {
         const ticketDueDate = new Date(dueDate)
         const groupStart = new Date(selectedGroup.startDate)
@@ -283,7 +276,7 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
       }
     }
 
-    const payload: any = {
+    const payload: Parameters<typeof createTicketMutation.mutate>[0] = {
       title: title.trim(),
       description: description.trim(),
       projectId,
@@ -312,13 +305,13 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
   }
 
   const selectedGroup = React.useMemo(() => {
-    return groups.find((g: any) => g.id === groupId)
+    return groups.find((g) => g.id === groupId)
   }, [groups, groupId])
 
   return (
     <Sheet open={open} onOpenChange={(val) => { if (!val) onClose() }}>
       <SheetContent side="right" className="w-full sm:max-w-lg p-6 flex flex-col h-full bg-card border-l border-border/80">
-        
+
         {/* Header */}
         <SheetHeader className="p-0 mb-4 flex-shrink-0">
           <div className="flex items-center gap-3">
@@ -550,7 +543,7 @@ export default function CreateTicket({ open, onClose, defaultProjectId, defaultG
               <Label className="text-xs font-bold text-foreground/85 uppercase tracking-wider">
                 Priority
               </Label>
-              <Select value={priority} onValueChange={(val) => setPriority(val as any)}>
+              <Select value={priority} onValueChange={(val) => setPriority(val as typeof priority)}>
                 <SelectTrigger className="w-full bg-muted/15 border-border/40 rounded-xl py-2 h-10 text-foreground font-medium focus-visible:ring-primary/20 focus-visible:border-primary/50">
                   <SelectValue placeholder="Low" />
                 </SelectTrigger>

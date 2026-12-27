@@ -1,6 +1,8 @@
 "use client"
 
-import React, { useState, useMemo, useEffect } from "react"
+import type { ProjectMember, ProjectTicket } from "@/components/project/utils"
+import type { RequestError, ProjectSummary } from "@/types/api"
+import React, { useState, useMemo } from "react"
 import { useSelector } from "react-redux"
 import { RootState } from "@/lib/store"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
@@ -13,12 +15,11 @@ import {
   Edit3Icon,
   CalendarIcon,
   FileTextIcon,
-  UserIcon,
   FolderOpenIcon,
   Loader2Icon,
   AlertCircleIcon,
   FilterIcon,
-  XIcon
+  XIcon,
 } from "lucide-react"
 import Image from "next/image"
 import {
@@ -173,6 +174,8 @@ function DateTimePicker({ value, onChange, label }: DateTimePickerProps) {
   )
 }
 
+const subscribeToHydration = () => () => {}
+
 export default function TimeLogsView() {
   const { user } = useSelector((state: RootState) => state.user)
   const queryClient = useQueryClient()
@@ -186,15 +189,17 @@ export default function TimeLogsView() {
   const [searchQuery, setSearchQuery] = useState<string>("")
   const [overrunFilter, setOverrunFilter] = useState<string>("all")
 
-  // Set default dates to today and tomorrow on client mount to show today's logs by default and avoid hydration mismatches
-  useEffect(() => {
+  // Keep server and hydration markup identical before using local dates.
+  const hydrated = React.useSyncExternalStore(subscribeToHydration, () => true, () => false)
+  const [datesInitialized, setDatesInitialized] = useState(false)
+  if (hydrated && !datesInitialized) {
+    setDatesInitialized(true)
     const today = new Date()
-    const tomorrow = new Date()
+    const tomorrow = new Date(today)
     tomorrow.setDate(today.getDate() + 1)
-    
     setStartDate(format(today, "yyyy-MM-dd"))
     setEndDate(format(tomorrow, "yyyy-MM-dd"))
-  }, [])
+  }
 
   // Modals state
   const [isLogModalOpen, setIsLogModalOpen] = useState(false)
@@ -220,7 +225,7 @@ export default function TimeLogsView() {
       return res.json()
     }
   })
-  const projects = projectsData?.projects || []
+  const projects: ProjectSummary[] = projectsData?.projects || []
 
   // ─── Fetch Tickets ────────────────────────────────────────────
   const { data: ticketsData } = useQuery({
@@ -231,7 +236,7 @@ export default function TimeLogsView() {
       return res.json()
     }
   })
-  const tickets = ticketsData?.tickets || []
+  const tickets = useMemo<ProjectTicket[]>(() => ticketsData?.tickets || [], [ticketsData])
 
   // ─── Fetch Team Members (Admin/Owner only) ────────────────────
   const companyId = user?.company?.id
@@ -245,19 +250,19 @@ export default function TimeLogsView() {
     },
     enabled: !!companyId && isOwnerOrAdmin,
   })
-  const teamMembers = teamData?.teams || []
-  const activeMembers = teamMembers.filter((m: any) => m.role !== "Client")
+  const teamMembers: ProjectMember[] = teamData?.teams || []
+  const activeMembers = teamMembers.filter((m) => m.role !== "Client")
 
   // Filter tickets by selected project in Form
   const formFilteredTickets = useMemo(() => {
     if (!formProjectId) return []
-    return tickets.filter((t: any) => t.projectId === formProjectId)
+    return tickets.filter((t) => t.projectId === formProjectId)
   }, [formProjectId, tickets])
 
   // Filter tickets by selected project in filters row
   const filterFilteredTickets = useMemo(() => {
     if (selectedProjectId === "all") return tickets
-    return tickets.filter((t: any) => t.projectId === selectedProjectId)
+    return tickets.filter((t) => t.projectId === selectedProjectId)
   }, [selectedProjectId, tickets])
 
   // ─── Fetch Time Logs ──────────────────────────────────────────
@@ -276,7 +281,7 @@ export default function TimeLogsView() {
       return res.json()
     }
   })
-  const allLogs: TimeLog[] = logsData?.timeLogs || []
+  const allLogs = useMemo<TimeLog[]>(() => logsData?.timeLogs || [], [logsData])
 
   // Filter logs by search query (client side)
   const filteredLogs = useMemo(() => {
@@ -288,7 +293,7 @@ export default function TimeLogsView() {
         if (!log.ticket) return false
         const est = log.ticket.estimatedHours
         if (est === null || est === undefined || est <= 0) return false
-        const totalMinutes = log.ticket.timeLogs?.reduce((sum: number, tl: any) => sum + (tl.duration || 0), 0) || 0
+        const totalMinutes = log.ticket.timeLogs?.reduce((sum: number, tl) => sum + (tl.duration || 0), 0) || 0
         const loggedHours = totalMinutes / 60
         return loggedHours > est
       })
@@ -307,7 +312,7 @@ export default function TimeLogsView() {
   // Group filteredLogs by ticketId (if not null) and userId
   const groupedLogs = useMemo(() => {
     const groups: { [key: string]: TimeLog & { isGrouped: boolean; groupCount: number } } = {}
-    const result: any[] = []
+    const result: (typeof groups)[string][] = []
 
     filteredLogs.forEach(log => {
       if (!log.ticketId) {
@@ -330,7 +335,7 @@ export default function TimeLogsView() {
           group.isGrouped = true
           group.groupCount += 1
           group.duration += log.duration
-          
+
           // Keep the most recent details
           const currentLogDate = new Date(log.startTime).getTime()
           const existingLogDate = new Date(group.startTime).getTime()
@@ -360,7 +365,7 @@ export default function TimeLogsView() {
 
     const now = new Date()
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-    
+
     // Start of current week (Sunday)
     const sunday = new Date(now)
     sunday.setDate(now.getDate() - now.getDay())
@@ -390,7 +395,7 @@ export default function TimeLogsView() {
       if (log.ticket && log.ticket.id) {
         const t = log.ticket
         if (t.estimatedHours !== null && t.estimatedHours !== undefined && t.estimatedHours > 0) {
-          const totalMinutes = t.timeLogs?.reduce((sum: number, tl: any) => sum + (tl.duration || 0), 0) || 0
+          const totalMinutes = t.timeLogs?.reduce((sum: number, tl) => sum + (tl.duration || 0), 0) || 0
           const loggedHours = totalMinutes / 60
           const overrun = Math.max(0, loggedHours - t.estimatedHours)
           ticketOverruns[t.id] = overrun
@@ -436,7 +441,7 @@ export default function TimeLogsView() {
     setFormProjectId(projects[0]?.id || "")
     setFormTicketId("none")
     setFormDescription("")
-    
+
     const now = new Date()
     const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000)
     setFormStartTime(toDateTimeLocalString(now))
@@ -460,7 +465,7 @@ export default function TimeLogsView() {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (!formProjectId) {
       toast.error("Please select a project")
       return
@@ -504,7 +509,8 @@ export default function TimeLogsView() {
       toast.success(editingLog ? "Time log updated successfully" : "Time logged successfully")
       setIsLogModalOpen(false)
       queryClient.invalidateQueries({ queryKey: ["time-logs"] })
-    } catch (err: any) {
+    } catch (cause) {
+      const err = cause as RequestError
       toast.error(err.message || "An error occurred")
     } finally {
       setIsSubmitting(false)
@@ -566,7 +572,7 @@ export default function TimeLogsView() {
 
   return (
     <div className="flex-1 flex flex-col gap-6 p-6 md:p-8 w-full animate-in fade-in slide-in-from-bottom-4 duration-300">
-      
+
       {/* ─── Header ─────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -619,7 +625,7 @@ export default function TimeLogsView() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
-          
+
           {/* Search */}
           <div className="relative w-full">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
@@ -643,7 +649,7 @@ export default function TimeLogsView() {
               </SelectTrigger>
               <SelectContent className="bg-popover border border-border/50 rounded-xl shadow-xl max-h-60 overflow-y-auto">
                 <SelectItem value="all">All Projects</SelectItem>
-                {projects.map((p: any) => (
+                {projects.map((p) => (
                   <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
                 ))}
               </SelectContent>
@@ -658,7 +664,7 @@ export default function TimeLogsView() {
               </SelectTrigger>
               <SelectContent className="bg-popover border border-border/50 rounded-xl shadow-xl max-h-60 overflow-y-auto">
                 <SelectItem value="all">All Tickets</SelectItem>
-                {filterFilteredTickets.map((t: any) => (
+                {filterFilteredTickets.map((t) => (
                   <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>
                 ))}
               </SelectContent>
@@ -674,7 +680,7 @@ export default function TimeLogsView() {
                 </SelectTrigger>
                 <SelectContent className="bg-popover border border-border/50 rounded-xl shadow-xl max-h-60 overflow-y-auto">
                   <SelectItem value="all">All Members</SelectItem>
-                  {activeMembers.map((m: any) => (
+                  {activeMembers.map((m) => (
                     <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -703,7 +709,7 @@ export default function TimeLogsView() {
             <CalendarIcon className="size-3.5 text-muted-foreground/80" />
             Date Range Filter
           </span>
-          
+
           <div className="flex items-center gap-2 w-full sm:w-auto max-w-sm">
             <Popover>
               <PopoverTrigger asChild>
@@ -793,7 +799,7 @@ export default function TimeLogsView() {
         <div className="py-20 flex flex-col items-center justify-center bg-card/30 rounded-2xl border border-dashed border-border/60 text-center">
           <ClockIcon className="size-10 text-muted-foreground/50 mb-3 animate-pulse" />
           <p className="font-semibold text-foreground">No time logs found</p>
-          <p className="text-xs text-muted-foreground mt-1">Start by clicking "Log Time" to add your first work hours entry.</p>
+          <p className="text-xs text-muted-foreground mt-1">Start by clicking &quot;Log Time&quot; to add your first work hours entry.</p>
         </div>
       ) : (
         <div className="bg-card/45 backdrop-blur-md rounded-2xl border border-border/60 overflow-hidden shadow-xs">
@@ -811,7 +817,7 @@ export default function TimeLogsView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/30">
-                {groupedLogs.map((log: any) => {
+                {groupedLogs.map((log) => {
                   const isLogCreator = log.userId === user?.id
                   const canManage = (isOwnerOrAdmin || isLogCreator) && !log.isGrouped
 
@@ -890,7 +896,7 @@ export default function TimeLogsView() {
                         {(() => {
                           if (log.ticket && log.ticket.estimatedHours !== null && log.ticket.estimatedHours !== undefined && log.ticket.estimatedHours > 0) {
                             const est = log.ticket.estimatedHours
-                            const totalMinutes = log.ticket.timeLogs?.reduce((sum: number, tl: any) => sum + (tl.duration || 0), 0) || 0
+                            const totalMinutes = log.ticket.timeLogs?.reduce((sum: number, tl) => sum + (tl.duration || 0), 0) || 0
                             const logged = totalMinutes / 60
                             if (logged > est) {
                               return (
@@ -954,7 +960,7 @@ export default function TimeLogsView() {
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity" 
             onClick={() => setIsLogModalOpen(false)}
           />
-          
+
           <div className="relative bg-card rounded-2xl border border-border shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-border/50">
@@ -971,7 +977,7 @@ export default function TimeLogsView() {
 
             {/* Modal Form */}
             <form onSubmit={handleFormSubmit} className="p-6 flex flex-col gap-4">
-              
+
               {/* Project Select */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Project</label>
@@ -983,7 +989,7 @@ export default function TimeLogsView() {
                     <SelectValue placeholder="Select Project" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border border-border/50 rounded-xl shadow-xl max-h-48 overflow-y-auto z-[300]">
-                    {projects.map((p: any) => (
+                    {projects.map((p) => (
                       <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
                     ))}
                   </SelectContent>
@@ -999,7 +1005,7 @@ export default function TimeLogsView() {
                   </SelectTrigger>
                   <SelectContent className="bg-popover border border-border/50 rounded-xl shadow-xl max-h-48 overflow-y-auto z-[300]">
                     <SelectItem value="none">None</SelectItem>
-                    {formFilteredTickets.map((t: any) => (
+                    {formFilteredTickets.map((t) => (
                       <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>
                     ))}
                   </SelectContent>

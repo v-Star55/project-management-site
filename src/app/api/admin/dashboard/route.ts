@@ -397,7 +397,7 @@ export async function GET(req: NextRequest) {
       teamWorkload,
       weeklyPerformance,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Admin dashboard fetch error:", error);
     return NextResponse.json(
       { error: "Failed to fetch admin dashboard summary" },

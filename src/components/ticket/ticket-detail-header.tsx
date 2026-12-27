@@ -1,5 +1,6 @@
 "use client"
 
+import type { Assignee } from "@/types/api"
 import { Ticket } from "../dashboard/ticketsView"
 import {
   CalendarIcon,
@@ -134,7 +135,7 @@ interface TicketDetailHeaderProps {
   onStatusUpdate?: (status: string, reason?: string) => void
   onPriorityUpdate?: (priority: string) => void
   handleAssigneeUpdate: (userId: string) => void
-  projectMembers: any[]
+  projectMembers: Assignee[]
   setIsDeleteDialogOpen: (open: boolean) => void
   onOpenChange: (open: boolean) => void
   setPendingStatus: (status: "blocked" | "reopen" | null) => void
@@ -266,7 +267,7 @@ export default function TicketDetailHeader({
             value={ticket.status}
             onValueChange={(val) => {
               if (val === "blocked" || val === "reopen") {
-                setPendingStatus(val as any)
+                setPendingStatus(val as "blocked" | "reopen")
               } else {
                 onStatusUpdate?.(val)
               }
@@ -350,7 +351,7 @@ export default function TicketDetailHeader({
               </SelectTrigger>
               <SelectContent className="bg-popover border border-border/50 rounded-2xl shadow-xl z-[200] max-h-60 overflow-y-auto w-[180px]">
                 <SelectItem value="unassigned" className="rounded-xl cursor-pointer">Unassigned</SelectItem>
-                {projectMembers.map((member: any) => (
+                {projectMembers.map((member) => (
                   <SelectItem key={member.id} value={member.id} className="rounded-xl cursor-pointer py-2">
                     <div className="flex items-center gap-2.5">
                       <Image

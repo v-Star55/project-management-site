@@ -1,5 +1,6 @@
 "use client"
 
+import type { RequestError } from "@/types/api"
 import React, { useState } from "react"
 import axios from "axios"
 import { toast } from "sonner"
@@ -7,7 +8,7 @@ import { EyeIcon, EyeOffIcon, Loader2Icon, UserPlusIcon } from "lucide-react"
 import { useSelector } from "react-redux"
 import { RootState } from "@/lib/store"
 
-import { Select, SelectContent, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const DESIGNATIONS = [
   {
@@ -143,7 +144,7 @@ export default function InviteMemberForm({ companyId, onSuccess }: InviteMemberF
       })
 
       toast.success(response.data.message || "Team member invited successfully!")
-      
+
       // Reset form fields
       setName("")
       setEmail("")
@@ -151,10 +152,11 @@ export default function InviteMemberForm({ companyId, onSuccess }: InviteMemberF
       setSelectedCategory("")
       setDesignation("")
       setRole("member")
-      
+
       // Trigger callback
       onSuccess()
-    } catch (error: any) {
+    } catch (cause) {
+      const error = cause as RequestError
       console.error("Invite error:", error)
       const errorMsg = error.response?.data?.error || error.response?.data?.message || "Failed to invite member"
       toast.error(errorMsg)

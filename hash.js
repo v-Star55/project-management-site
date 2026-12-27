@@ -1,4 +1,4 @@
-const bcryptjs = require("bcryptjs");
+import bcryptjs from "bcryptjs";
 
 async function run() {
   const salt = await bcryptjs.genSalt(10);

@@ -1,7 +1,8 @@
 "use client"
 
+import type { RequestError, ProjectSummary } from "@/types/api"
 import React, { useState } from "react"
-import { UsersIcon, UserPlusIcon, MailIcon, MoreVerticalIcon, SearchIcon, EyeIcon, PencilIcon, ChevronLeftIcon, ChevronRightIcon, Loader2Icon, CircleDotIcon, Trash2Icon, SparklesIcon, FolderIcon } from "lucide-react";
+import { UsersIcon, UserPlusIcon, MailIcon, MoreVerticalIcon, SearchIcon, EyeIcon, PencilIcon, ChevronLeftIcon, ChevronRightIcon, Loader2Icon, Trash2Icon, SparklesIcon, FolderIcon } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios"
 import { useSelector } from "react-redux"
@@ -36,11 +37,11 @@ export default function ClientsPage() {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState<string>("")
   const [activeTab, setActiveTab] = useState<"all" | "active" | "inactive" | "pending">("all")
-  
+
   // Pagination State (Locked to 10 per page)
   const [page, setPage] = useState<number>(1)
   const pageSize = 10
-  
+
   // Modal / Dialog States
   const [isInviteOpen, setIsInviteOpen] = useState<boolean>(false)
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false)
@@ -62,7 +63,7 @@ export default function ClientsPage() {
     },
     enabled: !!user?.id,
   })
-  const projectsList = projectsData || []
+  const projectsList: ProjectSummary[] = projectsData || []
 
   // Fetch all team/client members
   const { data, isLoading, isError, refetch } = useQuery({
@@ -173,7 +174,7 @@ export default function ClientsPage() {
         name: editName,
         designation: editDesignation,
       })
-      
+
       // 2. Update projects list
       await axios.patch(`/api/teams/${companyId}`, {
         memberId: editingClient.id,
@@ -184,7 +185,8 @@ export default function ClientsPage() {
       setIsEditOpen(false)
       queryClient.invalidateQueries({ queryKey: ["teams", companyId] })
       refetch()
-    } catch (err: any) {
+    } catch (cause) {
+      const err = cause as RequestError
       console.error(err)
       toast.error(err.response?.data?.error || "Failed to update profile")
     } finally {
@@ -200,7 +202,8 @@ export default function ClientsPage() {
         toast.success(`Client "${clientName}" removed successfully.`)
         queryClient.invalidateQueries({ queryKey: ["teams", companyId] })
         refetch()
-      } catch (err: any) {
+      } catch (cause) {
+        const err = cause as RequestError
         console.error(err)
         toast.error(err.response?.data?.error || "Failed to remove client")
       }
@@ -241,7 +244,7 @@ export default function ClientsPage() {
 
   return (
     <div className="flex-1 flex flex-col gap-6 p-6 md:p-8 max-w-6xl mx-auto w-full animate-in fade-in duration-300">
-      
+
       {/* Top Banner Row */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-border/40 pb-5">
         <div>
@@ -339,7 +342,7 @@ export default function ClientsPage() {
 
       {/* Filter Tabs & Search Row */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-        
+
         {/* Pill Tabs */}
         <div className="flex flex-wrap gap-2 sm:gap-6 border-b border-border/20 w-full lg:w-auto">
           <button
@@ -727,7 +730,7 @@ export default function ClientsPage() {
                 <p className="text-xs text-muted-foreground italic py-1">No projects available</p>
               ) : (
                 <div className="max-h-[140px] overflow-y-auto border border-border/40 rounded-xl p-2.5 space-y-1.5 bg-muted/20">
-                  {projectsList.map((project: any) => {
+                  {projectsList.map((project) => {
                     const isChecked = editProjectIds.includes(project.id)
                     return (
                       <label

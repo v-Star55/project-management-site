@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/helpers/permission";
@@ -107,7 +108,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Project title is required" }, { status: 400 });
         }
 
-        const createData: any = {
+        const createData: Prisma.ProjectUncheckedCreateInput = {
             title: title.trim(),
             description: description || null,
             status: (status || "pending") as $Enums.ProjectStatus,
@@ -141,7 +142,7 @@ export async function POST(req: NextRequest) {
             };
         }
 
-        let finalAdminIds = adminIds !== undefined && Array.isArray(adminIds) ? [...adminIds] : [];
+        const finalAdminIds = adminIds !== undefined && Array.isArray(adminIds) ? [...adminIds] : [];
         if (dbUser.role === "admin" && !finalAdminIds.includes(dbUser.id)) {
             finalAdminIds.push(dbUser.id);
         }

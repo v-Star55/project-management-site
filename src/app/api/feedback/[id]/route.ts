@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/helpers/permission";
@@ -74,7 +75,7 @@ export async function PATCH(
         const isCreator = feedback.userId === dbUser.id;
         const isAdminOrOwner = dbUser.role === "owner" || dbUser.role === "admin";
 
-        const updateData: any = {};
+        const updateData: Prisma.FeedbackUncheckedUpdateInput = {};
         const finalType = type !== undefined ? type : feedback.type;
 
         // 1. Status update (Admins & Owners only)
@@ -141,7 +142,7 @@ export async function PATCH(
             }
 
             if (finalType === "appreciation" || feedback.status === "resolved") {
-                const sl = satisfactionLevel !== undefined ? satisfactionLevel : (feedback as any).satisfactionLevel;
+                const sl = satisfactionLevel !== undefined ? satisfactionLevel : feedback.satisfactionLevel;
                 if (finalType === "appreciation" && (sl === undefined || sl === null || sl === "")) {
                     return NextResponse.json({ error: "Satisfaction level is required for appreciations" }, { status: 400 });
                 }

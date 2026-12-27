@@ -1,21 +1,20 @@
 "use client"
 
+import type { TicketStatusUpdate, GroupSummary } from "@/types/api"
 import { useState } from "react";
 import axios from "axios"
-import { PlusIcon, CalendarIcon, CheckSquareIcon, ClockIcon, AlertCircleIcon, RotateCcwIcon, EyeIcon, MoreVertical as MoreVerticalIcon, Trash as TrashIcon, Edit as EditIcon, Search, X, PlayCircle, CheckCircle2 } from "lucide-react";
+import { PlusIcon, CalendarIcon, CheckSquareIcon, ClockIcon, AlertCircleIcon, RotateCcwIcon, EyeIcon, Search, X, PlayCircle, CheckCircle2 } from "lucide-react";
 import { useSelector } from "react-redux"
 import { RootState } from "@/lib/store"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { DndContext, useDraggable, useDroppable, DragEndEvent, DragStartEvent, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 
-import { ProjectDetail, ProjectTicket, ProjectMember, getTicketStatusColor, getTicketStatusLabel, getPriorityColor, formatDate, getInitials } from "./utils";
+import { ProjectDetail, ProjectTicket, ProjectMember, getPriorityColor, formatDate, getInitials } from "./utils";
 
 import TicketDetail from "../ticket/ticket-detail"
 import ReasonDialog from "../ticket/reason-dialog"
 import CreateTicket from "@/components/ticket/create-ticket"
-
-
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -124,7 +123,7 @@ const getStatusIcon = (status: string) => {
   }
 }
 
-export default function ProjectTickets({ projectData, userId }: ProjectTicketsProps) {
+export default function ProjectTickets({ projectData }: ProjectTicketsProps) {
   const queryClient = useQueryClient()
   const { user } = useSelector((state: RootState) => state.user)
   const userRole = user?.role || ""
@@ -135,7 +134,7 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
   const canDrag = isProjectAdminOrOwner || userRole === "member" || userRole === "qa"
 
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [selectedTicket, setSelectedTicket] = useState<any | null>(null)
+  const [selectedTicket, setSelectedTicket] = useState<import("../dashboard/ticketsView").Ticket | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [pendingStatusChange, setPendingStatusChange] = useState<{
@@ -156,7 +155,7 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
     queryKey: ["project-groups", projectData.id],
     queryFn: async () => {
       const res = await axios.get(`/api/projects/${projectData.id}/groups`)
-      return res.data.groups as any[]
+      return res.data.groups as GroupSummary[]
     },
     enabled: !!projectData.id,
   })
@@ -226,7 +225,7 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
       if (overrunFilter === "overrun") {
         const est = ticket.estimatedHours
         if (est === null || est === undefined || est <= 0) return false
-        const totalMinutes = ticket.timeLogs?.reduce((sum: number, tl: any) => sum + (tl.duration || 0), 0) || 0
+        const totalMinutes = ticket.timeLogs?.reduce((sum: number, tl) => sum + (tl.duration || 0), 0) || 0
         const loggedHours = totalMinutes / 60
         if (loggedHours <= est) return false
       }
@@ -271,9 +270,9 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
       const previousProjectData = queryClient.getQueryData(["project", projectData.id])
 
       // Optimistically update project tickets
-      queryClient.setQueryData(["project", projectData.id], (old: any) => {
+      queryClient.setQueryData(["project", projectData.id], (old: ProjectDetail | undefined) => {
         if (!old) return old
-        const updatedTickets = old.tickets.map((t: any) =>
+        const updatedTickets = old.tickets.map((t) =>
           t.id === ticketId
             ? {
                 ...t,
@@ -304,48 +303,6 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
     },
   })
 
-  // Mutation to delete a ticket
-  const deleteTicketMutation = useMutation({
-    mutationFn: async (ticketId: string) => {
-      const res = await fetch(`/api/tickets?id=${ticketId}`, {
-        method: "DELETE",
-      })
-      if (!res.ok) throw new Error("Failed to delete ticket")
-      return res.json()
-    },
-    onMutate: async (ticketId) => {
-      await queryClient.cancelQueries({ queryKey: ["project", projectData.id] })
-      const previousProjectData = queryClient.getQueryData(["project", projectData.id])
-
-      // Optimistically remove ticket
-      queryClient.setQueryData(["project", projectData.id], (old: any) => {
-        if (!old) return old
-        return {
-          ...old,
-          tickets: old.tickets.filter((t: any) => t.id !== ticketId),
-        }
-      })
-
-      return { previousProjectData }
-    },
-    onError: (err, variables, context) => {
-      if (context?.previousProjectData) {
-        queryClient.setQueryData(["project", projectData.id], context.previousProjectData)
-      }
-      toast.error("Failed to delete ticket")
-    },
-    onSuccess: () => {
-      toast.success("Ticket deleted successfully!")
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["project", projectData.id] })
-      queryClient.invalidateQueries({ queryKey: ["tickets"] })
-    },
-  })
-
-  const handleDeleteTicket = (ticketId: string) => {
-    deleteTicketMutation.mutate(ticketId)
-  }
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -421,7 +378,7 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
     return filteredTickets.filter((ticket) => statuses.includes(ticket.status))
   }
 
-  const handleTicketClick = (ticket: any) => {
+  const handleTicketClick = (ticket: ProjectTicket) => {
     const ticketWithProject = {
       ...ticket,
       description: ticket.description ?? null,
@@ -542,7 +499,7 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
           {/* Sprint Filter */}
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Sprint:</span>
-            <Select value={groupFilter} onValueChange={(val: any) => setGroupFilter(val)}>
+            <Select value={groupFilter} onValueChange={(val) => setGroupFilter(val as typeof groupFilter)}>
               <SelectTrigger className="w-[140px] bg-background border border-border/60 rounded-xl text-xs font-semibold h-9 focus:ring-1 focus:ring-primary/45">
                 <SelectValue placeholder="All Sprints" />
               </SelectTrigger>
@@ -559,7 +516,7 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
           {/* Assignee Filter */}
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Assignee:</span>
-            <Select value={assigneeFilter} onValueChange={(val: any) => setAssigneeFilter(val)}>
+            <Select value={assigneeFilter} onValueChange={(val) => setAssigneeFilter(val as typeof assigneeFilter)}>
               <SelectTrigger className="w-[150px] bg-background border border-border/60 rounded-xl text-xs font-semibold h-9 focus:ring-1 focus:ring-primary/45">
                 <SelectValue placeholder="All Assignees" />
               </SelectTrigger>
@@ -576,7 +533,7 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
           {/* Priority Filter */}
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Priority:</span>
-            <Select value={priorityFilter} onValueChange={(val: any) => setPriorityFilter(val)}>
+            <Select value={priorityFilter} onValueChange={(val) => setPriorityFilter(val as typeof priorityFilter)}>
               <SelectTrigger className="w-[120px] bg-background border border-border/60 rounded-xl text-xs font-semibold h-9 focus:ring-1 focus:ring-primary/45">
                 <SelectValue placeholder="All Priorities" />
               </SelectTrigger>
@@ -592,7 +549,7 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
           {/* Status Filter */}
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Status:</span>
-            <Select value={statusFilter} onValueChange={(val: any) => setStatusFilter(val)}>
+            <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val as typeof statusFilter)}>
               <SelectTrigger className="w-[120px] bg-background border border-border/60 rounded-xl text-xs font-semibold h-9 focus:ring-1 focus:ring-primary/45">
                 <SelectValue placeholder="All Statuses" />
               </SelectTrigger>
@@ -611,7 +568,7 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
           {/* Overrun Filter */}
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Overrun:</span>
-            <Select value={overrunFilter} onValueChange={(val: any) => setOverrunFilter(val)}>
+            <Select value={overrunFilter} onValueChange={(val) => setOverrunFilter(val as typeof overrunFilter)}>
               <SelectTrigger className="w-[140px] bg-background border border-border/60 rounded-xl text-xs font-semibold h-9 focus:ring-1 focus:ring-primary/45">
                 <SelectValue placeholder="All Tickets" />
               </SelectTrigger>
@@ -694,20 +651,20 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
         }
         onStatusUpdate={(status, reason) => {
           if (selectedTicket) {
-            const updatePayload: any = { ticketId: selectedTicket.id, status }
+            const updatePayload: TicketStatusUpdate = { ticketId: selectedTicket.id, status }
             if (status === "blocked") {
               updatePayload.reasonBlocked = reason
             } else if (status === "reopen") {
               updatePayload.reasonReopen = reason
             }
             updateTicketMutation.mutate(updatePayload)
-            setSelectedTicket((prev: any) => (prev ? { ...prev, status } : null))
+            setSelectedTicket((prev) => (prev ? { ...prev, status } : null))
           }
         }}
         onPriorityUpdate={(priority) => {
           if (selectedTicket) {
             updateTicketMutation.mutate({ ticketId: selectedTicket.id, priority })
-            setSelectedTicket((prev: any) => (prev ? { ...prev, priority } : null))
+            setSelectedTicket((prev) => (prev ? { ...prev, priority } : null))
           }
         }}
       />
@@ -719,7 +676,7 @@ export default function ProjectTickets({ projectData, userId }: ProjectTicketsPr
           onClose={() => setPendingStatusChange(null)}
           onSubmit={(reason) => {
             const { ticketId, targetStatus } = pendingStatusChange
-            const updatePayload: any = { ticketId, status: targetStatus }
+            const updatePayload: TicketStatusUpdate = { ticketId, status: targetStatus }
             if (targetStatus === "blocked") {
               updatePayload.reasonBlocked = reason
             } else if (targetStatus === "reopen") {

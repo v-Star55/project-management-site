@@ -1,3 +1,5 @@
+import type { ProjectMember } from "@/components/project/utils"
+import type { RequestError } from "@/types/api"
 import React, { useState } from "react"
 import { useParams } from "next/navigation"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
@@ -86,13 +88,13 @@ export default function EditProjectForm({
     enabled: !!companyId && canManageTeam,
   })
 
-  const companyUsers = companyUsersData?.teams || []
+  const companyUsers: ProjectMember[] = companyUsersData?.teams || []
 
   // Filter company users by role
   // Project Admins: show only company Admin/Owner users
-  const adminUsers = companyUsers.filter((u: any) => u.role === "Admin" || u.role === "Owner")
+  const adminUsers = companyUsers.filter((u) => u.role === "Admin" || u.role === "Owner")
   // Project Members: show only company Member users
-  const memberUsers = companyUsers.filter((u: any) => u.role === "Member")
+  const memberUsers = companyUsers.filter((u) => u.role === "Member")
 
   // Mutation to update project
   const updateProjectMutation = useMutation({
@@ -117,7 +119,7 @@ export default function EditProjectForm({
       toast.success("Project updated successfully!")
       onClose()
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to update project")
     }
   })
@@ -280,7 +282,7 @@ export default function EditProjectForm({
                 </label>
                 <div className="border border-border/60 rounded-xl overflow-hidden bg-muted/15 flex flex-col max-h-[175px]">
                   <div className="overflow-y-auto p-3 flex flex-col gap-2">
-                    {adminUsers.map((item: any) => {
+                    {adminUsers.map((item) => {
                       const isSelected = selectedAdminIds.includes(item.id)
                       return (
                         <div 
@@ -326,7 +328,7 @@ export default function EditProjectForm({
                 </label>
                 <div className="border border-border/60 rounded-xl overflow-hidden bg-muted/15 flex flex-col max-h-[175px]">
                   <div className="overflow-y-auto p-3 flex flex-col gap-2">
-                    {memberUsers.map((item: any) => {
+                    {memberUsers.map((item) => {
                       const isSelected = selectedMemberIds.includes(item.id)
                       return (
                         <div 

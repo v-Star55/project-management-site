@@ -1,12 +1,13 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import type { RequestError, ActivityPage } from "@/types/api"
+import React, { useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query"
 import axios from "axios"
 import { format, formatDistanceToNow } from "date-fns"
-import { ArrowLeftIcon, CheckCircle2Icon, ClockIcon, EyeIcon, FileTextIcon, LayersIcon, LayoutListIcon, SearchIcon, SettingsIcon, TrendingUpIcon, UsersIcon, CalendarIcon, LinkIcon, ActivityIcon, MoreVerticalIcon, EditIcon, PlusIcon } from "lucide-react";
+import { ArrowLeftIcon, CheckCircle2Icon, ClockIcon, EyeIcon, FileTextIcon, LayersIcon, LayoutListIcon, SearchIcon, TrendingUpIcon, CalendarIcon, LinkIcon, ActivityIcon, EditIcon, PlusIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button"
 
@@ -71,7 +72,7 @@ const getTicketTypeBadgeClass = (type: string) => {
   }
 }
 
-export default function SprintDetail({ projectId, groupId, userRole, canManage, onBack }: SprintDetailProps) {
+export default function SprintDetail({ projectId, groupId, canManage, onBack }: SprintDetailProps) {
   const params = useParams()
   const userId = params?.id
   const queryClient = useQueryClient()
@@ -143,16 +144,19 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
       )
       return res.data
     },
-    getNextPageParam: (lastPage: any) => lastPage.nextPage ?? undefined,
+    getNextPageParam: (lastPage: ActivityPage) => lastPage.nextPage ?? undefined,
     initialPageParam: 1,
     enabled: !!projectId && !!groupId,
   })
 
   const allActivityLogs = React.useMemo(() => {
-    return activityData?.pages.flatMap((page: any) => page.activityLogs) || []
+    return activityData?.pages.flatMap((page: ActivityPage) => page.activityLogs) || []
   }, [activityData])
 
-  useEffect(() => {
+  const formSource = { group: data?.group, isEditOpen }
+  const [previousFormSource, setPreviousFormSource] = useState<typeof formSource | null>(null)
+  if (!previousFormSource || previousFormSource.group !== data?.group || previousFormSource.isEditOpen !== isEditOpen) {
+    setPreviousFormSource(formSource)
     const activeGroup = data?.group
     if (activeGroup) {
       setEditName(activeGroup.name || "")
@@ -162,7 +166,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
       setEditStartDate(activeGroup.startDate ? format(new Date(activeGroup.startDate), "yyyy-MM-dd") : "")
       setEditEndDate(activeGroup.endDate ? format(new Date(activeGroup.endDate), "yyyy-MM-dd") : "")
     }
-  }, [data?.group, isEditOpen])
+  }
 
   const editSprintMutation = useMutation({
     mutationFn: async (payload: {
@@ -182,7 +186,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
       toast.success("Sprint updated successfully!")
       setIsEditOpen(false)
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       const errMsg = err.response?.data?.error || "Failed to update sprint"
       toast.error(errMsg)
     }
@@ -236,34 +240,35 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <LayersIcon className="size-12 text-muted-foreground/50 mb-4" />
         <h3 className="text-lg font-bold">Failed to load sprint</h3>
-        <p className="text-muted-foreground mb-4">The sprint might not exist or you don't have access.</p>
+        <p className="text-muted-foreground mb-4">The sprint might not exist or you don&apos;t have access.</p>
         <Button onClick={onBack} variant="outline">Go Back</Button>
       </div>
     )
   }
 
-  const { group, activityLogs, projectMembers } = data
-  const tickets = group.tickets || []
-  
+  const { group } = data
+  const projectMembers: import("./utils").ProjectMember[] = data.projectMembers
+  const tickets: (import("./utils").ProjectTicket & { type: string })[] = group.tickets || []
+
   const totalTickets = tickets.length
-  const inProgress = tickets.filter((t: any) => t.status === "in_progress").length
-  const inReview = tickets.filter((t: any) => t.status === "in_review").length
-  const completed = tickets.filter((t: any) => t.status === "completed").length
+  const inProgress = tickets.filter((t) => t.status === "in_progress").length
+  const inReview = tickets.filter((t) => t.status === "in_review").length
+  const completed = tickets.filter((t) => t.status === "completed").length
   const progressPercent = totalTickets === 0 ? 0 : Math.round((completed / totalTickets) * 100)
 
-  const filteredTickets = tickets.filter((t: any) => {
+  const filteredTickets = tickets.filter((t) => {
     const matchesSearch = 
       t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.id.toLowerCase().includes(searchQuery.toLowerCase())
-    
+
     const matchesAssignee = 
       selectedAssignee === "all" || 
       t.assignedUserId === selectedAssignee
-    
+
     const matchesPriority = 
       selectedPriority === "all" || 
       t.priority?.toLowerCase() === selectedPriority.toLowerCase()
-    
+
     const matchesStatus = 
       selectedStatus === "all" || 
       t.status?.toLowerCase() === selectedStatus.toLowerCase()
@@ -333,7 +338,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
           </div>
           <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total Tickets</span>
         </div>
-        
+
         <div className="bg-card border border-border/50 rounded-2xl p-5 flex flex-col gap-3 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-300 hover:border-blue-500/30 hover:shadow-[0_4px_20px_-4px_rgba(59,130,246,0.1)] hover:-translate-y-0.5">
           <div className="flex items-center gap-3 text-muted-foreground">
             <div className="size-8 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center">
@@ -379,7 +384,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
         </div>
       </div>      {/* Main Content & Activity Log Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-stretch">
-        
+
         {/* Left Column (Tabs & Main Content) */}
         <div className="lg:col-span-3 flex flex-col">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full h-full flex flex-col">
@@ -402,7 +407,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
 
             <TabsContent value="table" className="pt-4 border-none p-0 outline-none flex-1 flex flex-col">
               <div className="flex-1 flex flex-col gap-4 bg-card border border-border/50 rounded-2xl overflow-hidden shadow-sm">
-                
+
                 {/* Table Controls */}
                 <div className="p-4 flex flex-wrap gap-3 items-center justify-between border-b border-border/40">
                   <div className="relative w-full max-w-[280px]">
@@ -422,7 +427,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All Assignees</SelectItem>
-                        {projectMembers?.map((member: any) => (
+                        {projectMembers?.map((member) => (
                           <SelectItem key={member.id} value={member.id}>
                             {member.name}
                           </SelectItem>
@@ -514,7 +519,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
                     </TableHeader>
                     <TableBody>
                       {paginatedTickets.length > 0 ? (
-                        paginatedTickets.map((ticket: any) => (
+                        paginatedTickets.map((ticket) => (
                           <TableRow key={ticket.id} className="border-border/40 hover:bg-muted/10 cursor-pointer">
                             <TableCell className="font-medium text-xs text-muted-foreground">
                               {ticket.id.slice(-6).toUpperCase()}
@@ -616,7 +621,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
                 )}
               </div>
             </TabsContent>
-            
+
             <TabsContent value="files" className="pt-4 outline-none flex-1 flex flex-col">
               <div className="flex-1 flex flex-col items-center justify-center bg-card border border-border/50 rounded-2xl min-h-[300px] shadow-sm">
                 <FileTextIcon className="size-10 text-muted-foreground/40 mb-3" />
@@ -643,13 +648,13 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
             <div className="flex-1 overflow-y-auto pr-2 -mr-2 space-y-5 flex flex-col justify-between">
               <div className="space-y-5">
                 {allActivityLogs.length > 0 ? (
-                  allActivityLogs.map((log: any, index: number) => (
+                  allActivityLogs.map((log: ActivityPage["activityLogs"][number], index: number) => (
                     <div key={log.id} className="flex gap-3 relative group">
                       <Avatar className="size-8 border border-border bg-background z-10 relative mt-0.5 shrink-0">
                         <AvatarImage src={log.user.imageUrl || "https://github.com/shadcn.png"} />
                         <AvatarFallback className="text-[10px] font-bold">{log.user.name.slice(0,2).toUpperCase()}</AvatarFallback>
                       </Avatar>
-                      
+
                       {/* Vertical connecting line */}
                       {index < allActivityLogs.length - 1 && (
                         <div className="absolute left-4 top-8 bottom-[-20px] w-[1px] bg-border/60" />
@@ -732,7 +737,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
             <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px] uppercase font-bold tracking-wider rounded-md">Manage</Button>
           </div>
           <div className="flex flex-col gap-3">
-            {projectMembers?.slice(0, 4).map((member: any) => (
+            {projectMembers?.slice(0, 4).map((member) => (
               <div key={member.id} className="flex items-center gap-2.5">
                 <Avatar className="size-8 border border-border">
                   <AvatarImage src={member.imageUrl || "https://github.com/shadcn.png"} />
@@ -809,7 +814,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
                 required
               />
             </div>
-            
+
             <div className="space-y-1">
               <Label htmlFor="sprint-desc" className="text-xs font-bold text-foreground/80 uppercase">
                 Description
@@ -851,7 +856,7 @@ export default function SprintDetail({ projectId, groupId, userRole, canManage, 
                   required
                 />
               </div>
-              
+
               <div className="space-y-1">
                 <Label htmlFor="sprint-end" className="text-xs font-bold text-foreground/80 uppercase">
                   End Date (Optional)

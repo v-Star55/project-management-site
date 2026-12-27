@@ -1,12 +1,11 @@
 "use client"
 
+import type { RequestError, ProjectSummary } from "@/types/api"
 import React, { useState } from "react"
-import { useParams } from "next/navigation"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useSelector } from "react-redux"
 import { RootState } from "@/lib/store"
 import { toast } from "sonner"
-
 
 import { FeedbackStats } from "@/components/feedback/feedback-stats"
 import { FeedbackSubmitForm } from "@/components/feedback/feedback-submit-form"
@@ -16,7 +15,7 @@ import { FeedbackBreakdownCard } from "@/components/feedback/feedback-breakdown-
 import { Feedback, FeedbackComment, Project } from "@/components/feedback/types"
 
 export default function FeedbackDashboardPage() {
-  const params = useParams()
+
   const user = useSelector((state: RootState) => state.user.user)
   const queryClient = useQueryClient()
 
@@ -33,11 +32,11 @@ export default function FeedbackDashboardPage() {
     setSelectedStatusFilter("all")
     setRatingFilter("all")
   }
-  
+
   // Selected feedback for details drawer
   const [activeFeedback, setActiveFeedback] = useState<Feedback | null>(null)
   const [newCommentText, setNewCommentText] = useState("")
-  
+
   // Edit Feedback Form State
   const [isEditing, setIsEditing] = useState(false)
   const [editFormData, setEditFormData] = useState({
@@ -61,7 +60,7 @@ export default function FeedbackDashboardPage() {
     })
     setIsEditing(false)
   }
-  
+
   // Submit Feedback Form State
   const [formData, setFormData] = useState({
     subject: "",
@@ -135,7 +134,7 @@ export default function FeedbackDashboardPage() {
       })
       queryClient.invalidateQueries({ queryKey: ["feedbacks"] })
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.message)
     },
   })
@@ -156,7 +155,7 @@ export default function FeedbackDashboardPage() {
       setActiveFeedback(null)
       queryClient.invalidateQueries({ queryKey: ["feedbacks"] })
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.message)
     },
   })
@@ -190,7 +189,7 @@ export default function FeedbackDashboardPage() {
       }
       queryClient.invalidateQueries({ queryKey: ["feedbacks"] })
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.message)
     },
   })
@@ -230,7 +229,7 @@ export default function FeedbackDashboardPage() {
       setIsEditing(false)
       queryClient.invalidateQueries({ queryKey: ["feedbacks"] })
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.message)
     },
   })
@@ -280,16 +279,9 @@ export default function FeedbackDashboardPage() {
   const isAllowedRole = user?.role === "owner" || user?.role === "admin" || user?.role === "client"
 
   const feedbacks = feedbacksData?.feedbacks || []
-  const projects = projectsData?.projects || []
+  const projects: ProjectSummary[] = projectsData?.projects || []
 
   // Exclusively appreciations for owner/admin right panel
-  const appreciationFeedbacks = feedbacks.filter((f) => {
-    if (f.type !== "appreciation") return false
-    const score = f.satisfactionLevel ?? 0
-    if (ratingFilter === "high") return score >= 9
-    if (ratingFilter === "low") return score > 0 && score < 7
-    return true
-  })
 
   // Filtered feedbacks
   const filteredFeedbacks = feedbacks.filter((f) => {
@@ -373,7 +365,7 @@ export default function FeedbackDashboardPage() {
 
   return (
     <div className="flex-1 flex flex-col gap-6 p-6 md:p-8 w-full overflow-auto animate-in fade-in slide-in-from-bottom-4 duration-300 font-sans">
-      
+
       {/* ── Greeting Banner ── */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6 md:p-8 shadow-xs border border-primary/5">
         <div className="flex flex-col gap-2 max-w-2xl">
@@ -406,7 +398,7 @@ export default function FeedbackDashboardPage() {
 
       {/* ── Dashboard Grid ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        
+
         {/* Left Side Queue Column */}
         <div className="lg:col-span-2">
           <FeedbackList

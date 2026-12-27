@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
         });
         return NextResponse.json({ message: "User created successfully", user: newUser }, { status: 201 });
 
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch (error) {
+        return NextResponse.json({ error: (error instanceof Error ? error.message : undefined) }, { status: 500 });
     }
 }

@@ -155,7 +155,7 @@ export async function DELETE(
         }
 
         // Soft delete the message
-        const deletedMessage = await prisma.message.update({
+        await prisma.message.update({
             where: { id: messageId },
             data: { isDeleted: true },
             include: {

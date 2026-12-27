@@ -1,5 +1,6 @@
 "use client"
 
+import type { ProjectSummary } from "@/types/api"
 import * as React from "react"
 
 import { NavMain } from "@/components/nav-main"
@@ -217,7 +218,7 @@ export function AppSidebar({
   })
 
   // Transform projects data to match NavProjects requirements
-  const projectsList = (projectsData || []).map((project: any) => ({
+  const projectsList = (projectsData || []).map((project: ProjectSummary) => ({
     name: project.title,
     url: `/dashboard/${user?.id}/projects/${project.id}`,
     icon: <FrameIcon />,

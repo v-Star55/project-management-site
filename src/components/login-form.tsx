@@ -1,4 +1,5 @@
 "use client";
+import type { RequestError } from "@/types/api"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,7 +69,7 @@ export function LoginForm({
         router.push(`/dashboard/${response.user.id}`);
       }
     },
-    onError: (error: any) => {
+    onError: (error: RequestError) => {
       const errorMsg = error.response?.data?.error || error.message || "Something went wrong during login";
       toast.error(errorMsg, { position: "top-center" });
       setButtonDisabled(false);

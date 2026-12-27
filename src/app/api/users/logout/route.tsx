@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   try {
     const response:NextResponse = NextResponse.json(
       { message: "Logout successful" },
@@ -10,9 +10,9 @@ export async function POST(request: NextRequest) {
     response.cookies.delete("token");
 
     return response;
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { error: error.message },
+      { error: (error instanceof Error ? error.message : undefined) },
       { status: 500 }
     );
   }

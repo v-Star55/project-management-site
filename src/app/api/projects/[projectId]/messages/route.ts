@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/helpers/permission";
@@ -67,7 +68,7 @@ export async function GET(
         const { searchParams } = req.nextUrl;
         const groupId = searchParams.get("groupId");
 
-        const whereCondition: any = { projectId, isDeleted: false };
+        const whereCondition: Prisma.MessageWhereInput = { projectId, isDeleted: false };
         if (groupId) {
             whereCondition.discussionGroupId = groupId === "null" ? null : groupId;
         } else {

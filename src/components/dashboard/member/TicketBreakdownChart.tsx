@@ -18,7 +18,7 @@ import { PIE_COLORS } from "./constants"
 // ─── Custom Tooltip ───────────────────────────────────────────────────────────
 
 /** Tooltip that shows the status name and its count in the slice's colour */
-const PieTooltip = ({ active, payload }: any) => {
+const PieTooltip = ({ active, payload }: Partial<import("recharts").TooltipContentProps<number, string>>) => {
   if (!active || !payload?.length) return null
   return (
     <div className="bg-card border border-border/60 rounded-xl px-3 py-2 shadow-xl text-xs">

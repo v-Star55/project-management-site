@@ -428,7 +428,7 @@ export async function GET(req: NextRequest) {
       feedbacks: openFeedbacks,
       auditLogs,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Owner dashboard fetch error:", error);
     return NextResponse.json(
       { error: "Failed to fetch owner dashboard summary" },

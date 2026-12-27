@@ -1,9 +1,8 @@
 "use client"
 
+import type { RequestError } from "@/types/api"
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { useSelector } from "react-redux"
-import { RootState } from "@/lib/store"
 import { toast } from "sonner"
 import axios from "axios"
 import {
@@ -67,7 +66,6 @@ const getFileIcon = (fileName: string) => {
 
 export default function TicketAttachments({ ticket }: TicketAttachmentsProps) {
   const queryClient = useQueryClient()
-  const user = useSelector((state: RootState) => state.user.user)
 
   const [showAttachmentForm, setShowAttachmentForm] = useState(false)
   const [attachmentType, setAttachmentType] = useState<"file" | "link">("file")
@@ -127,7 +125,8 @@ export default function TicketAttachments({ ticket }: TicketAttachmentsProps) {
           queryClient.invalidateQueries({ queryKey: ["tickets"] })
         }
       }
-    } catch (err: any) {
+    } catch (cause) {
+      const err = cause as RequestError
       console.error(err)
       toast.error(err.response?.data?.error || "Failed to add attachment")
     } finally {
@@ -143,7 +142,8 @@ export default function TicketAttachments({ ticket }: TicketAttachmentsProps) {
         toast.success("Attachment removed")
         queryClient.invalidateQueries({ queryKey: ["tickets"] })
       }
-    } catch (err: any) {
+    } catch (cause) {
+      const err = cause as RequestError
       console.error(err)
       toast.error(err.response?.data?.error || "Failed to delete attachment")
     } finally {

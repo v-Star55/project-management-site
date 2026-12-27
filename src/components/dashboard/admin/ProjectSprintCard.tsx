@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react";
-import { Layers, Search, Compass, ArrowRight, User, Clock, Sparkles, ChevronDown } from "lucide-react";
+import { Layers, Search, Compass, ArrowRight, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -212,7 +212,7 @@ export default function ProjectSprintCard({ projects, userId }: ProjectSprintCar
                         </div>
                         {project.activeSprint.goal && (
                           <p className="text-[11px] text-muted-foreground mt-0.5 italic">
-                            Goal: "{project.activeSprint.goal}"
+                            Goal: &quot;{project.activeSprint.goal}&quot;
                           </p>
                         )}
                       </div>

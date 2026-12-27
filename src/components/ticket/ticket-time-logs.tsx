@@ -1,5 +1,6 @@
 "use client"
 
+import type { RequestError } from "@/types/api"
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSelector } from "react-redux"
@@ -132,7 +133,7 @@ const formatTimeRange = (startStr: string, endStr: string): string => {
     day: "numeric",
     year: "numeric"
   })
-  
+
   const startTimePart = start.toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit"
@@ -175,15 +176,6 @@ const formatSummaryTime = (minutes: number): string => {
   const hrs = Math.floor(absMins / 60)
   const mins = absMins % 60
   return `${isNegative ? "-" : ""}${hrs}h ${String(mins).padStart(2, "0")}m`
-}
-
-const getInitials = (name: string): string => {
-  return name
-    .split(" ")
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2)
 }
 
 export default function TicketTimeLogs({
@@ -244,7 +236,8 @@ export default function TicketTimeLogs({
         handleReset()
         queryClient.invalidateQueries({ queryKey: ["tickets"] })
       }
-    } catch (err: any) {
+    } catch (cause) {
+      const err = cause as RequestError
       console.error(err)
       toast.error(err.response?.data?.error || "Failed to log hours")
     } finally {
@@ -260,7 +253,8 @@ export default function TicketTimeLogs({
         toast.success("Time log entry deleted")
         queryClient.invalidateQueries({ queryKey: ["tickets"] })
       }
-    } catch (err: any) {
+    } catch (cause) {
+      const err = cause as RequestError
       console.error(err)
       toast.error(err.response?.data?.error || "Failed to delete time log")
     } finally {
@@ -346,7 +340,7 @@ export default function TicketTimeLogs({
         return (
           <div className="p-4 bg-muted/15 border border-border/40 rounded-2xl flex flex-col gap-3.5">
             <h4 className="text-xs font-extrabold text-foreground tracking-wide">Time Summary</h4>
-            
+
             <div className="grid grid-cols-3 gap-4 text-left">
               <div className="flex flex-col gap-1">
                 <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Estimated</span>
@@ -420,7 +414,7 @@ export default function TicketTimeLogs({
                     <span className="text-xs font-bold text-foreground bg-muted border border-border/40 px-2 py-0.5 rounded-md whitespace-nowrap">
                       {formatTotalTime(log.duration)}
                     </span>
-                    
+
                     {/* Only show delete if user matches log owner, or is owner/admin */}
                     {user && (log.userId === user.id || isProjectAdminOrOwner) && (
                       <button

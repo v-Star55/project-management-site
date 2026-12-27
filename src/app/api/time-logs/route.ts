@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/helpers/permission";
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
         const startDate = searchParams.get("startDate");
         const endDate = searchParams.get("endDate");
 
-        const andFilters: any[] = [];
+        const andFilters: Prisma.timeLogWhereInput[] = [];
 
         // 1. Company and Role-based restrictions
         if (dbUser.role === "owner") {
@@ -83,7 +84,7 @@ export async function GET(req: NextRequest) {
 
         // 5. Date filters
         if (startDate || endDate) {
-            const dateFilter: any = {};
+            const dateFilter: Prisma.DateTimeFilter = {};
             if (startDate) {
                 dateFilter.gte = new Date(startDate);
             }
@@ -251,7 +252,7 @@ export async function PATCH(req: NextRequest) {
 
         const body = await req.json();
         const { id, startTime, endTime, duration, description, ticketId } = body;
-        let { projectId } = body;
+        const { projectId } = body;
 
         if (!id) {
             return NextResponse.json({ error: "Time log id is required" }, { status: 400 });
@@ -360,7 +361,7 @@ export async function PATCH(req: NextRequest) {
             }
         }
 
-        const updateData: any = {};
+        const updateData: Prisma.timeLogUncheckedUpdateInput = {};
         if (startTime) updateData.startTime = new Date(startTime);
         if (endTime) updateData.endTime = new Date(endTime);
         if (duration !== undefined) {

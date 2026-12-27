@@ -47,7 +47,7 @@ export default function TicketDistributionChart({ stats }: TicketDistributionCha
                 ))}
               </Pie>
               <Tooltip
-                content={({ active, payload }: any) => {
+                content={({ active, payload }) => {
                   if (active && payload && payload.length) {
                     return (
                       <div className="bg-card border border-border/60 rounded-xl px-3 py-2 shadow-xl text-xs">

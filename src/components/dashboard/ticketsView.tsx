@@ -1,14 +1,12 @@
 "use client"
 
+import type { ProjectSummary, TicketStatusUpdate } from "@/types/api"
 import { useState } from "react";
 import TicketDetail from "../ticket/ticket-detail"
 import ReasonDialog from "../ticket/reason-dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-
-
-
-import { SearchIcon, CalendarIcon, CheckSquareIcon, ClockIcon, AlertCircleIcon, RotateCcwIcon, Loader2Icon, EyeIcon, ChevronDown } from "lucide-react";
+import { SearchIcon, CalendarIcon, CheckSquareIcon, ClockIcon, AlertCircleIcon, RotateCcwIcon, Loader2Icon, EyeIcon } from "lucide-react";
 import Image from "next/image"
 import { useSelector } from "react-redux"
 import { RootState } from "@/lib/store"
@@ -50,7 +48,7 @@ export interface TicketReason {
   user: {
     id: string
     name: string
-    email: string
+    email?: string
     imageUrl: string | null
   }
 }
@@ -65,7 +63,7 @@ export interface Ticket {
   updatedAt: string
   dueDate?: string | null
   projectId: string
-  assignedUserId: string
+  assignedUserId?: string | null
   groupId?: string | null
   project: {
     id: string
@@ -74,17 +72,17 @@ export interface Ticket {
   assignedUser: {
     id: string
     name: string
-    email: string
+    email?: string
     imageUrl: string | null
-  }
+  } | null
   assignedBy?: {
     id: string
     name: string
-    email: string
+    email?: string
     imageUrl: string | null
   } | null
   attachments?: TicketAttachment[]
-  timeLogs?: TimeLog[]
+  timeLogs?: TimeLog[] | null
   reasonBlocked?: string | null
   reasonReopen?: string | null
   reasons?: TicketReason[]
@@ -149,15 +147,6 @@ const COLUMNS = [
     dotColor: "bg-emerald-500",
   },
 ]
-
-const getInitials = (name: string): string => {
-  return name
-    .split(" ")
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2)
-}
 
 const formatDate = (dateStr: string): string => {
   const date = new Date(dateStr)
@@ -253,8 +242,7 @@ const getTargetStatus = (columnId: string, currentStatus: string): string => {
 
 export default function TicketsView() {
   const { user } = useSelector((state: RootState) => state.user)
-  const isCreateAllowed = user?.role === "owner" || user?.role === "admin"
-  const isOwnerOrAdmin = user?.role === "owner" || user?.role === "admin"
+
   const queryClient = useQueryClient()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [filter, setFilter] = useState<string>("All")
@@ -279,7 +267,7 @@ export default function TicketsView() {
       return res.json()
     }
   })
-  const projects = projectsData?.projects || []
+  const projects: ProjectSummary[] = projectsData?.projects || []
 
   const fetchTickets = async () => {
     const res = await fetch("/api/tickets")
@@ -328,10 +316,10 @@ export default function TicketsView() {
       await queryClient.cancelQueries({ queryKey: ["tickets"] })
       const previousTicketsData = queryClient.getQueryData(["tickets"])
 
-      queryClient.setQueryData(["tickets"], (old: any) => {
+      queryClient.setQueryData(["tickets"], (old: Ticket[] | { tickets: Ticket[] } | undefined) => {
         if (!old) return old
         const currentTickets = Array.isArray(old) ? old : old.tickets ?? []
-        const updated = currentTickets.map((t: any) =>
+        const updated = currentTickets.map((t) =>
           t.id === ticketId
             ? {
               ...t,
@@ -431,8 +419,8 @@ export default function TicketsView() {
     if (!ticket) return
 
     const isOwner = user?.role === "owner"
-    const currentProject = projects.find((p: any) => p.id === ticket.projectId)
-    const isProjectAdmin = currentProject?.admins?.some((adm: any) => adm.id === user?.id)
+    const currentProject = projects.find((p) => p.id === ticket.projectId)
+    const isProjectAdmin = currentProject?.admins?.some((adm) => adm.id === user?.id)
     const isAllowedAdmin = user?.role === "admin" && isProjectAdmin
     const isAssignee = ticket.assignedUserId === user?.id
     const canMove = isOwner || isAllowedAdmin || ((user?.role === "member" || user?.role === "qa") && isAssignee)
@@ -516,7 +504,7 @@ export default function TicketsView() {
           <div className="w-full sm:w-56">
             <Select
               value={sortBy}
-              onValueChange={(value: string) => setSortBy(value as any)}
+              onValueChange={(value: string) => setSortBy(value as typeof sortBy)}
             >
               <SelectTrigger className="w-full bg-muted/50 border-border/40 rounded-xl py-2 h-9 text-muted-foreground font-medium focus-visible:ring-primary/20 focus-visible:border-primary/50">
                 <SelectValue placeholder="Sort by" />
@@ -540,7 +528,7 @@ export default function TicketsView() {
               </SelectTrigger>
               <SelectContent position="popper" className="rounded-xl border border-border/50">
                 <SelectItem value="all" className="text-foreground">All Projects</SelectItem>
-                {projects.map((proj: any) => (
+                {projects.map((proj) => (
                   <SelectItem key={proj.id} value={proj.id} className="text-foreground">
                     {proj.title}
                   </SelectItem>
@@ -550,7 +538,6 @@ export default function TicketsView() {
           </div>
 
           {/* Member Filter Selector with Search */}
-
 
           {/* Overrun Filter Selector */}
           <div className="w-full sm:w-56">
@@ -630,7 +617,7 @@ export default function TicketsView() {
         ticket={selectedTicket ? tickets.find((t) => t.id === selectedTicket.id) || selectedTicket : null}
         onStatusUpdate={(status, reason) => {
           if (selectedTicket) {
-            const updatePayload: any = { ticketId: selectedTicket.id, status }
+            const updatePayload: TicketStatusUpdate = { ticketId: selectedTicket.id, status }
             if (status === "blocked") {
               updatePayload.reasonBlocked = reason
             } else if (status === "reopen") {
@@ -655,7 +642,7 @@ export default function TicketsView() {
           onClose={() => setPendingStatusChange(null)}
           onSubmit={(reason) => {
             const { ticketId, targetStatus } = pendingStatusChange
-            const updatePayload: any = { ticketId, status: targetStatus }
+            const updatePayload: TicketStatusUpdate = { ticketId, status: targetStatus }
             if (targetStatus === "blocked") {
               updatePayload.reasonBlocked = reason
             } else if (targetStatus === "reopen") {
@@ -680,7 +667,7 @@ interface TicketColumnProps {
   tickets: Ticket[]
   dotColor: string
   onTicketClick: (ticket: Ticket) => void
-  projects: any[]
+  projects: ProjectSummary[]
 }
 
 function TicketColumn({ id, title, tickets, dotColor, onTicketClick, projects }: TicketColumnProps) {
@@ -726,15 +713,15 @@ interface DraggableTicketCardProps {
   ticket: Ticket
   isOverlay?: boolean
   onClick?: () => void
-  projects?: any[]
+  projects?: ProjectSummary[]
 }
 
 function DraggableTicketCard({ ticket, isOverlay = false, onClick, projects = [] }: DraggableTicketCardProps) {
   const user = useSelector((state: RootState) => state.user.user)
-  
+
   const isOwner = user?.role === "owner"
-  const currentProject = projects.find((p: any) => p.id === ticket.projectId)
-  const isProjectAdmin = currentProject?.admins?.some((adm: any) => adm.id === user?.id)
+  const currentProject = projects.find((p) => p.id === ticket.projectId)
+  const isProjectAdmin = currentProject?.admins?.some((adm) => adm.id === user?.id)
   const isAllowedAdmin = user?.role === "admin" && isProjectAdmin
   const isAssignee = ticket.assignedUserId === user?.id
   const canMove = isOwner || isAllowedAdmin || ((user?.role === "member" || user?.role === "qa") && isAssignee)

@@ -1,5 +1,6 @@
 "use client"
 
+import type { RequestError } from "@/types/api"
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -59,7 +60,8 @@ export function WorkspaceCreateForm() {
             dispatch(clearUser());
             queryClient.clear();
             router.push("/login");
-        } catch (error: any) {
+        } catch (cause) {
+          const error = cause as RequestError
             toast.error(error.response?.data?.error || error.message, { position: "top-center" });
         }
     };
@@ -83,7 +85,7 @@ export function WorkspaceCreateForm() {
             queryClient.clear(); // Clear cache to load fresh company data
             router.push(`/dashboard/${userId}`);
         },
-        onError: (error: any) => {
+        onError: (error: RequestError) => {
             toast.error(error.response?.data?.error || "Failed to create workspace");
         },
     });
@@ -254,7 +256,7 @@ export function WorkspaceCreateForm() {
                                 className="w-full h-12 bg-primary text-primary-foreground hover:bg-primary/95 transition-all font-semibold rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-primary/10"
                                 onClick={() => setShowForm(true)}
                             >
-                                Let's get started
+                                Let&apos;s get started
                                 <ArrowRight className="h-4 w-4" />
                             </Button>
                         </CardFooter>

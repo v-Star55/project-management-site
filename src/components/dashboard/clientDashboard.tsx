@@ -1,5 +1,6 @@
 "use client"
 
+import type { ActivityPage } from "@/types/api"
 import React, { useState } from "react"
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query"
 import { useSelector } from "react-redux"
@@ -10,18 +11,12 @@ import {
   Clock,
   Timer,
   TrendingUp,
-  User2,
   ActivityIcon,
-  Calendar,
   Layers,
-  ExternalLink,
-  ChevronRight,
-  Sparkles,
   Search,
-  Users,
   Compass,
   ArrowRight,
-  AlertCircle
+  AlertCircle,
 } from "lucide-react"
 import { formatDistanceToNow } from "date-fns"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
@@ -148,12 +143,12 @@ export default function ClientDashboard() {
       if (!res.ok) throw new Error("Failed to fetch client dashboard activities")
       return res.json()
     },
-    getNextPageParam: (lastPage: any) => lastPage.nextPage ?? undefined,
+    getNextPageParam: (lastPage: ActivityPage) => lastPage.nextPage ?? undefined,
     initialPageParam: 1,
   })
 
   const recentActivities = React.useMemo(() => {
-    return activityPagesData?.pages.flatMap((page: any) => page.activityLogs) || []
+    return activityPagesData?.pages.flatMap((page: ActivityPage) => page.activityLogs) || []
   }, [activityPagesData])
 
   if (isLoading) {
@@ -213,7 +208,7 @@ export default function ClientDashboard() {
 
   return (
     <div className="flex-1 flex flex-col gap-6 p-6 md:p-8 w-full overflow-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
-      
+
       {/* ── Greeting Banner ── */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6 md:p-8 shadow-xs">
         <div className="flex flex-col gap-2 max-w-2xl">
@@ -231,7 +226,7 @@ export default function ClientDashboard() {
       {/* ── KPI Pill Style Banner ── */}
       <div className="w-full">
         <div className="w-full rounded-full border border-border/80 bg-muted/40 px-6 py-4 flex flex-wrap items-center justify-between md:justify-start gap-y-3 gap-x-6 shadow-xs text-xs font-medium">
-          
+
           <div className="flex items-center gap-2">
             <Briefcase className="size-4 text-emerald-500" />
             <span className="text-foreground"><strong className="font-extrabold text-sm">{stats.totalProjects}</strong> <span className="text-muted-foreground font-semibold">Total Projects</span></span>
@@ -278,10 +273,10 @@ export default function ClientDashboard() {
 
       {/* ── Main Dashboard Layout ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch w-full">
-        
+
         {/* Left Column: Projects & Milestones (2/3 width) */}
         <div className="lg:col-span-2 flex flex-col gap-6 w-full">
-          
+
           <div className="rounded-3xl border border-border/50 bg-card p-6 shadow-sm flex-1 flex flex-col">
             {/* Header controls */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
@@ -536,7 +531,7 @@ export default function ClientDashboard() {
 
         {/* Right Column: Project Activities & Upcoming Milestones (1/3 width) */}
         <div className="lg:col-span-1 flex flex-col gap-6 w-full h-full">
-          
+
           {/* Recent Activities */}
           <Card className="border-border/50 shadow-xs rounded-3xl overflow-hidden flex-1 flex flex-col">
             <CardHeader className="border-b border-border/40 bg-muted/15 flex flex-row items-center py-4 px-6 justify-between">

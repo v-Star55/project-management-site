@@ -7,6 +7,7 @@ export interface ProjectMember {
   email: string
   role: string
   imageUrl: string | null
+  initials?: string
   designation: string | null
 }
 
@@ -26,6 +27,7 @@ export interface TicketReason {
 }
 
 export interface ProjectTicket {
+  type?: string
   id: string
   title: string
   description: string | null
@@ -58,7 +60,8 @@ export interface ProjectTicket {
     type: string
   } | null
   estimatedHours?: number | null
-  timeLogs?: any[] | null
+  attachments?: import("../dashboard/ticketsView").TicketAttachment[]
+  timeLogs?: import("../dashboard/ticketsView").TimeLog[] | null
 }
 
 export interface ProjectDetail {

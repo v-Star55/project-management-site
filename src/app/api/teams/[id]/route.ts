@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/helpers/permission";
@@ -197,7 +198,7 @@ export async function POST(
                 where: { email },
                 data: {
                     companyId: workspaceId,
-                    role: lowerRole as any,
+                    role: lowerRole,
                     designation: designation || existingUser.designation,
                 },
             });
@@ -213,7 +214,7 @@ export async function POST(
                 name,
                 email,
                 password: hashedPassword,
-                role: lowerRole as any,
+                role: lowerRole,
                 designation: designation || null,
                 companyId: workspaceId,
             },
@@ -221,9 +222,9 @@ export async function POST(
 
         return NextResponse.json({ message: "Team member invited successfully", user: newUser }, { status: 201 });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("Error creating team member:", error);
-        return NextResponse.json({ error: error.message || "Failed to create team member" }, { status: 500 });
+        return NextResponse.json({ error: (error instanceof Error ? error.message : undefined) || "Failed to create team member" }, { status: 500 });
     }
 }
 
@@ -296,9 +297,9 @@ export async function DELETE(
         });
 
         return NextResponse.json({ message: "Member removed from company successfully" });
-    } catch (error: any) {
+    } catch (error) {
         console.error("Error removing team member:", error);
-        return NextResponse.json({ error: error.message || "Failed to remove team member" }, { status: 500 });
+        return NextResponse.json({ error: (error instanceof Error ? error.message : undefined) || "Failed to remove team member" }, { status: 500 });
     }
 }
 
@@ -364,7 +365,7 @@ export async function PATCH(
             }
 
             const oldRole = targetUser.role;
-            const updateData: any = { role: lowerRole };
+            const updateData: Prisma.userUncheckedUpdateInput = { role: lowerRole };
 
             // Migrate project relations when switching to/from admin
             if (oldRole === "admin" && lowerRole !== "admin") {
@@ -439,7 +440,7 @@ export async function PATCH(
 
             // Connect target user to the project
             // If target user is admin, add them to adminProjects. If member/qa/client, add them to members.
-            const dataToUpdate: any = {};
+            const dataToUpdate: Prisma.userUncheckedUpdateInput = {};
             if (targetUser.role === "admin") {
                 dataToUpdate.adminProjects = {
                     connect: { id: project.id }
@@ -477,7 +478,7 @@ export async function PATCH(
 
             // Update user projects based on role
             // If target is admin: set adminProjects. If target is member/qa/client: set projects.
-            const updateData: any = {};
+            const updateData: Prisma.userUncheckedUpdateInput = {};
             if (targetUser.role === "admin") {
                 updateData.adminProjects = {
                     set: validIds.map(id => ({ id }))
@@ -498,9 +499,9 @@ export async function PATCH(
 
         return NextResponse.json({ error: "Invalid parameters" }, { status: 400 });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("Error patching team member projects:", error);
-        return NextResponse.json({ error: error.message || "Failed to update member projects" }, { status: 500 });
+        return NextResponse.json({ error: (error instanceof Error ? error.message : undefined) || "Failed to update member projects" }, { status: 500 });
     }
 }
-
+

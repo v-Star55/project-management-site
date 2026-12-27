@@ -1,3 +1,4 @@
+import type { RequestError, ChatMessage } from "@/types/api"
 import React, { useState, useEffect, useRef } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import axios from "axios"
@@ -38,32 +39,32 @@ export default function TicketComments({ ticketId, currentUser }: TicketComments
   })
 
   // Standalone Ably event handlers to keep function nesting depth <= 4 levels
-  const handleCommentCreated = (msg: any) => {
-    const newComment = msg.data
-    queryClient.setQueryData(["ticketMessages", ticketId], (old: any) => {
+  const handleCommentCreated = React.useEffectEvent((msg: import("ably").Message) => {
+    const newComment: ChatMessage = msg.data
+    queryClient.setQueryData<ChatMessage[]>(["ticketMessages", ticketId], (old) => {
       const oldComments = old || []
-      if (oldComments.some((c: any) => c.id === newComment.id)) {
+      if (oldComments.some((c) => c.id === newComment.id)) {
         return oldComments
       }
       return [...oldComments, newComment]
     })
-  }
+  })
 
-  const handleCommentUpdated = (msg: any) => {
-    const updatedComment = msg.data
-    queryClient.setQueryData(["ticketMessages", ticketId], (old: any) => {
+  const handleCommentUpdated = React.useEffectEvent((msg: import("ably").Message) => {
+    const updatedComment: ChatMessage = msg.data
+    queryClient.setQueryData<ChatMessage[]>(["ticketMessages", ticketId], (old) => {
       if (!old) return []
-      return old.map((c: any) => (c.id === updatedComment.id ? updatedComment : c))
+      return old.map((c) => (c.id === updatedComment.id ? updatedComment : c))
     })
-  }
+  })
 
-  const handleCommentDeleted = (msg: any) => {
+  const handleCommentDeleted = React.useEffectEvent((msg: import("ably").Message) => {
     const { id: deletedCommentId } = msg.data
-    queryClient.setQueryData(["ticketMessages", ticketId], (old: any) => {
+    queryClient.setQueryData<ChatMessage[]>(["ticketMessages", ticketId], (old) => {
       if (!old) return []
-      return old.filter((c: any) => c.id !== deletedCommentId)
+      return old.filter((c) => c.id !== deletedCommentId)
     })
-  }
+  })
 
   // Subscribe to Ably for realtime comments
   useEffect(() => {
@@ -102,7 +103,7 @@ export default function TicketComments({ ticketId, currentUser }: TicketComments
     }
   }, [ticketId, queryClient])
 
-  const commentsList = commentsData || []
+  const commentsList: ChatMessage[] = commentsData || []
 
   // Mutation to add a comment
   const addCommentMutation = useMutation({
@@ -115,7 +116,7 @@ export default function TicketComments({ ticketId, currentUser }: TicketComments
       setIsExpanded(false)
       toast.success("Comment added")
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to add comment")
     }
   })
@@ -127,15 +128,15 @@ export default function TicketComments({ ticketId, currentUser }: TicketComments
       return response.data.message
     },
     onSuccess: (updatedComment) => {
-      queryClient.setQueryData(["ticketMessages", ticketId], (old: any) => {
+      queryClient.setQueryData<ChatMessage[]>(["ticketMessages", ticketId], (old) => {
         if (!old) return []
-        return old.map((c: any) => (c.id === updatedComment.id ? updatedComment : c))
+        return old.map((c) => (c.id === updatedComment.id ? updatedComment : c))
       })
       setEditingCommentId(null)
       setEditingText("")
       toast.success("Comment updated")
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to update comment")
     }
   })
@@ -147,14 +148,14 @@ export default function TicketComments({ ticketId, currentUser }: TicketComments
       return messageId;
     },
     onSuccess: (deletedMessageId) => {
-      queryClient.setQueryData(["ticketMessages", ticketId], (old: any) => {
+      queryClient.setQueryData<ChatMessage[]>(["ticketMessages", ticketId], (old) => {
         if (!old) return []
-        return old.filter((c: any) => c.id !== deletedMessageId)
+        return old.filter((c) => c.id !== deletedMessageId)
       })
       setDeletingCommentId(null)
       toast.success("Comment deleted")
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to delete comment")
     }
   })
@@ -171,15 +172,6 @@ export default function TicketComments({ ticketId, currentUser }: TicketComments
   }
 
   // Format initials helper
-  const getInitials = (name: string) => {
-    if (!name) return "U"
-    return name
-      .split(" ")
-      .map((w) => w[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2)
-  }
 
   // Format full time helper
   const formatCommentTime = (dateStr: string) => {
@@ -213,7 +205,7 @@ export default function TicketComments({ ticketId, currentUser }: TicketComments
     if (commentsList.length > 0) {
       return (
         <div className="flex flex-col gap-4 divide-y divide-border/30">
-          {commentsList.map((msg: any, index: number) => {
+          {commentsList.map((msg, index: number) => {
             const isCommentAuthor = msg.userId === currentUser.id
             const isOwnerOrAdmin = currentUser.role === "owner" || currentUser.role === "admin"
             const canDelete = isCommentAuthor || isOwnerOrAdmin
@@ -351,8 +343,6 @@ export default function TicketComments({ ticketId, currentUser }: TicketComments
       </div>
     )
   }
-
-  const currentUserInitials = getInitials(currentUser.name)
 
   return (
     <div className="flex flex-col gap-6 w-full max-h-[600px] overflow-hidden">

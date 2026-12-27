@@ -73,17 +73,17 @@ export default function ProjectDetailsTab({
   const [currentPage, setCurrentPage] = React.useState<number>(1)
 
   // Initialize selectedProjectId once projects are loaded
-  React.useEffect(() => {
-    if (projects && projects.length > 0 && !selectedProjectId) {
+  if (projects && projects.length > 0 && !selectedProjectId) {
       const activeProj = projects.find(p => p.status === "in_progress" && p.isActive) || projects.find(p => p.isActive) || projects[0];
       setSelectedProjectId(activeProj.id);
-    }
-  }, [projects, selectedProjectId]);
+  }
 
   // Reset pagination when selected project or any filter changes
-  React.useEffect(() => {
+  const [previousFilters, setPreviousFilters] = React.useState({ selectedProjectId, statusFilter, sprintFilter, typeFilter, sortOrder, projectSearch })
+  if (previousFilters.selectedProjectId !== selectedProjectId || previousFilters.statusFilter !== statusFilter || previousFilters.sprintFilter !== sprintFilter || previousFilters.typeFilter !== typeFilter || previousFilters.sortOrder !== sortOrder || previousFilters.projectSearch !== projectSearch) {
+    setPreviousFilters({ selectedProjectId, statusFilter, sprintFilter, typeFilter, sortOrder, projectSearch })
     setCurrentPage(1);
-  }, [selectedProjectId, statusFilter, sprintFilter, typeFilter, sortOrder, projectSearch]);
+  };
 
   const selectedProject = projects?.find(p => p.id === selectedProjectId) || null;
 
@@ -149,7 +149,7 @@ export default function ProjectDetailsTab({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full items-stretch">
-      
+
       {/* Project details and tickets table */}
       <div className="lg:col-span-2 flex flex-col bg-card border border-border/50 rounded-3xl shadow-xs overflow-hidden">
         <div className="border-b border-border/40 bg-muted/15 py-4 px-6 flex flex-col md:flex-row md:items-center justify-between gap-4">

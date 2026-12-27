@@ -1,6 +1,5 @@
 "use client"
 
-
 import { AlertCircle, ArrowUpRight, User, XCircle } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -88,7 +87,7 @@ export default function BlockedTicketsCard({ tickets, userId }: BlockedTicketsCa
                 {reason && (
                   <div className="p-2 rounded-lg bg-card/65 border border-border/30 text-[11px] leading-relaxed">
                     <p className="font-bold text-foreground/80 mb-0.5">{title}:</p>
-                    <p className="text-muted-foreground italic">"{reason}"</p>
+                    <p className="text-muted-foreground italic">&quot;{reason}&quot;</p>
                   </div>
                 )}
 

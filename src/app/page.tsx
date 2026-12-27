@@ -2,25 +2,21 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { 
-  Building2, 
-  Layers, 
-  Clock, 
-  Paperclip, 
-  Lock, 
-  MessageSquare, 
-  Sparkles, 
-  TrendingUp, 
-  ArrowRight, 
-  Users, 
-  Shield, 
-  UserCheck, 
+import {
+  Building2,
+  Layers,
+  Clock,
+  Paperclip,
+  Lock,
+  MessageSquare,
+  Sparkles,
+  ArrowRight,
+  Users,
+  Shield,
+  UserCheck,
   ChevronRight,
-  Terminal,
   CheckCircle2,
-  Briefcase,
-  Play,
-  ArrowUpRight
+  ArrowUpRight,
 } from "lucide-react";
 
 const features = [
@@ -207,14 +203,14 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#030303] text-zinc-100 font-sans overflow-x-hidden relative selection:bg-emerald-500/30 selection:text-emerald-200">
-      
+
       {/* Dynamic Background Mesh / Orbs */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {/* Animated Orbs */}
         <div className="absolute top-[-10%] left-[10%] w-[600px] h-[600px] bg-emerald-500/10 rounded-full blur-[130px] animate-float-slow opacity-70" />
         <div className="absolute top-[20%] right-[-10%] w-[550px] h-[550px] bg-violet-600/10 rounded-full blur-[140px] animate-float-reverse opacity-60" />
         <div className="absolute bottom-[20%] left-[-5%] w-[500px] h-[500px] bg-blue-500/5 rounded-full blur-[120px] animate-float-slow opacity-50" />
-        
+
         {/* Grid System overlay */}
         <div 
           className="absolute inset-0 opacity-[0.015]" 
@@ -443,14 +439,14 @@ export default function Home() {
               >
                 {/* Radial Glow on Hover */}
                 <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${f.color} opacity-0 group-hover:opacity-100 transition-opacity duration-500 -z-10`} />
-                
+
                 <div className="flex items-center justify-between mb-6">
                   <div className={`h-12 w-12 rounded-xl bg-zinc-900 border border-white/5 flex items-center justify-center ${f.iconColor} group-hover:scale-110 transition-transform duration-300`}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <span className="text-[10px] font-mono text-zinc-600 uppercase tracking-widest">MODULE 0{i + 1}</span>
                 </div>
-                
+
                 <h3 className="text-zinc-100 font-bold text-lg mb-3 tracking-tight group-hover:text-white transition-colors">{f.title}</h3>
                 <p className="text-zinc-400 text-sm leading-relaxed">{f.desc}</p>
               </div>
@@ -462,7 +458,7 @@ export default function Home() {
       {/* ROLE EXPLORER (SIDE-BY-SIDE INTERACTIVE LAYOUT) */}
       <section id="roles" className="relative z-10 px-6 py-28 bg-[#060606] border-y border-white/5">
         <div className="max-w-6xl mx-auto">
-          
+
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/10 text-[10px] font-bold tracking-widest text-violet-400 uppercase mb-4 border border-violet-500/20">
               ACCESS DEEP-DIVE
@@ -474,7 +470,7 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            
+
             {/* Sidebar Selector */}
             <div className="lg:col-span-4 flex flex-col justify-center gap-3">
               {roles.map((r) => {
@@ -514,7 +510,7 @@ export default function Home() {
                       {role.label} LEVEL
                     </span>
                     <h3 className="text-2xl md:text-3xl font-extrabold text-white mb-3 tracking-tight">{role.tagline}</h3>
-                    
+
                     <ul className="mt-6 space-y-3.5">
                       {role.perks.map((perk) => (
                         <li key={perk} className="flex items-start gap-3 text-sm text-zinc-300">
@@ -536,14 +532,14 @@ export default function Home() {
                 {/* Dashboard View Mock Card */}
                 <div className="w-full md:w-72 bg-zinc-950/85 backdrop-blur-md rounded-xl border border-white/10 p-5 flex flex-col justify-between shrink-0 shadow-2xl relative">
                   <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
-                  
+
                   <div>
                     <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-4">
                       <span className="text-[10px] text-zinc-500 font-mono tracking-widest uppercase">{role.mockupTitle}</span>
                       <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgb(52,211,153)]" />
                     </div>
                     <div className="text-xs text-zinc-400 font-semibold mb-4">{role.mockupSubtitle}</div>
-                    
+
                     <div className="space-y-3 font-mono">
                       {role.mockupDetails.map((det) => (
                         <div key={det.label} className="text-[10px] flex justify-between">
@@ -589,12 +585,12 @@ export default function Home() {
       {/* IMMERSIVE CTA CARD */}
       <section className="relative z-10 px-6 py-20 max-w-5xl mx-auto mb-16">
         <div className="relative rounded-3xl overflow-hidden border border-white/10 p-12 md:p-16 text-center">
-          
+
           {/* Vivid background glow */}
           <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/40 via-teal-950/20 to-zinc-950 -z-10" />
           <div className="absolute top-0 right-0 w-[400px] h-[300px] bg-emerald-500/10 rounded-full blur-[100px] -z-10" />
           <div className="absolute bottom-0 left-0 w-[400px] h-[300px] bg-blue-600/10 rounded-full blur-[100px] -z-10" />
-          
+
           {/* Subtle Grid layer */}
           <div 
             className="absolute inset-0 opacity-[0.02] -z-10" 
@@ -615,7 +611,7 @@ export default function Home() {
                 development cycle?
               </span>
             </h2>
-            
+
             <p className="text-zinc-400 text-sm md:text-base mb-10 leading-relaxed max-w-lg mx-auto">
               Create a dedicated workspace tenant for your organization, register managers & engineers, and launch development pipelines today.
             </p>
@@ -642,7 +638,7 @@ export default function Home() {
       {/* FOOTER */}
       <footer className="relative z-10 border-t border-white/5 bg-[#050505] py-16 px-6">
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-6 mb-12">
-          
+
           <div className="md:col-span-5 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-3 mb-4">

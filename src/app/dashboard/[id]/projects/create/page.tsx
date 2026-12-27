@@ -1,5 +1,6 @@
 "use client"
 
+import type { RequestError } from "@/types/api"
 import React, { useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
@@ -118,7 +119,7 @@ export default function CreateProjectPage() {
       // Redirect to the new project detail view
       router.push(`/dashboard/${userId}/projects/${newProject.id}`)
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to create project")
     }
   })

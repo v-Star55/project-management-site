@@ -1,4 +1,5 @@
 "use client";
+import type { RequestError } from "@/types/api"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -68,7 +69,7 @@ export function ChangePasswordForm({
       queryClient.clear();
       router.push("/login");
     },
-    onError: (error: any) => {
+    onError: (error: RequestError) => {
       const errorMsg = error.response?.data?.error || error.message || "Failed to update password";
       toast.error(errorMsg, { position: "top-center" });
       setButtonDisabled(false);

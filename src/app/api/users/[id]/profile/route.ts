@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/helpers/permission";
@@ -360,7 +361,7 @@ export async function PATCH(
         }
 
         // Prepare update data
-        const updateData: any = {};
+        const updateData: Prisma.userUncheckedUpdateInput = {};
         if (name !== undefined) updateData.name = name;
         if (email !== undefined) updateData.email = email;
         if (imageUrl !== undefined) updateData.imageUrl = imageUrl;

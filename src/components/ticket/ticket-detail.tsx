@@ -1,5 +1,7 @@
 "use client"
 
+import type { ProjectMember } from "@/components/project/utils"
+import type { RequestError, Assignee, GroupSummary } from "@/types/api"
 import { useEffect, useRef, useState, useMemo } from "react"
 import { useSelector } from "react-redux"
 import { RootState } from "@/lib/store"
@@ -63,21 +65,23 @@ export default function TicketDetail({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
 
   // Sync edits when ticket changes
-  useEffect(() => {
+  const [previousFormSource, setPreviousFormSource] = useState<typeof ticket>(null)
+  if (previousFormSource !== ticket) {
+    setPreviousFormSource(ticket)
     if (ticket) {
       setEditTitle(ticket.title)
       setEditDescription(ticket.description || "")
-      setEditPriority((ticket.priority?.toLowerCase() as any) || "low")
+      setEditPriority((ticket.priority?.toLowerCase() as typeof editPriority) || "low")
       setEditAssignedUserId(ticket.assignedUserId || "unassigned")
       setEditGroupId(ticket.groupId || "none")
       setEditDueDate(ticket.dueDate || undefined)
       setEditEstimatedHours(ticket.estimatedHours !== null && ticket.estimatedHours !== undefined ? ticket.estimatedHours.toString() : "")
       setIsEditing(false)
     }
-  }, [ticket])
+  }
 
   // Fetch Project details for member list and admin checks
-  const { data: projectDetails } = useQuery({
+  const { data: projectDetails } = useQuery<import("../project/utils").ProjectDetail>({
     queryKey: ["project-edit", ticket?.projectId],
     queryFn: async () => {
       const res = await fetch(`/api/projects/${ticket?.projectId}`)
@@ -101,13 +105,13 @@ export default function TicketDetail({
   })
 
   const projectMembers = useMemo(() => {
-    const members: any[] = []
+    const members: Assignee[] = []
     if (projectDetails) {
-      const getDesignation = (u: any) => {
+      const getDesignation = (u: ProjectMember) => {
         return (u.designation && u.designation.trim()) || (u.role ? (u.role.charAt(0).toUpperCase() + u.role.slice(1)) : "");
       }
       const seen = new Set<string>()
-      const add = (list: any[]) => {
+      const add = (list: ProjectMember[]) => {
         for (const m of list) {
           if (m && m.id && !seen.has(m.id) && m.role !== "client") {
             seen.add(m.id)
@@ -124,11 +128,11 @@ export default function TicketDetail({
     }
     return members
   }, [projectDetails])
-  const projectGroups = groupsData || []
+  const projectGroups: GroupSummary[] = groupsData || []
 
   // Check roles
   const isOwner = currentUser?.role === "owner"
-  const isProjectAdmin = projectDetails?.admins?.some((a: any) => a.id === currentUser?.id)
+  const isProjectAdmin = projectDetails?.admins?.some((a) => a.id === currentUser?.id)
   const isProjectAdminOrOwner = isOwner || (currentUser?.role === "admin" && !!isProjectAdmin)
 
   const isAssignee = ticket?.assignedUserId === currentUser?.id
@@ -159,7 +163,7 @@ export default function TicketDetail({
     }
 
     if (editGroupId && editGroupId !== "none" && editDueDate) {
-      const selectedGroup = projectGroups.find((g: any) => g.id === editGroupId)
+      const selectedGroup = projectGroups.find((g) => g.id === editGroupId)
       if (selectedGroup) {
         const ticketDueDate = new Date(editDueDate)
         const groupStart = new Date(selectedGroup.startDate)
@@ -181,7 +185,7 @@ export default function TicketDetail({
 
     setIsSaving(true)
     try {
-      const payload: any = {
+      const payload: Record<string, string | number | null | undefined> = {
         id: ticket.id,
         title: editTitle.trim(),
         description: editDescription.trim(),
@@ -214,7 +218,8 @@ export default function TicketDetail({
       queryClient.invalidateQueries({ queryKey: ["schedule"] })
       
       onOpenChange(false)
-    } catch (err: any) {
+    } catch (cause) {
+      const err = cause as RequestError
       toast.error(err.message || "Failed to save changes")
     } finally {
       setIsSaving(false)
@@ -240,7 +245,8 @@ export default function TicketDetail({
       queryClient.invalidateQueries({ queryKey: ["project", ticket.projectId] })
       queryClient.invalidateQueries({ queryKey: ["tickets"] })
       queryClient.invalidateQueries({ queryKey: ["schedule"] })
-    } catch (err: any) {
+    } catch (cause) {
+      const err = cause as RequestError
       toast.error(err.message || "Failed to delete ticket")
     } finally {
       setIsDeleting(false)
@@ -249,7 +255,7 @@ export default function TicketDetail({
 
   const handleAssigneeUpdate = async (userId: string) => {
     try {
-      const payload: any = {
+      const payload: Record<string, string | number | null | undefined> = {
         id: ticket.id,
         assignedUserId: userId === "unassigned" ? "unassigned" : userId,
       }
@@ -268,7 +274,8 @@ export default function TicketDetail({
       queryClient.invalidateQueries({ queryKey: ["project", ticket.projectId] })
       queryClient.invalidateQueries({ queryKey: ["tickets"] })
       queryClient.invalidateQueries({ queryKey: ["schedule"] })
-    } catch (err: any) {
+    } catch (cause) {
+      const err = cause as RequestError
       toast.error(err.message || "Failed to update assignee")
     }
   }

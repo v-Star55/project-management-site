@@ -1,5 +1,6 @@
 "use client"
 
+import type { TicketStatusUpdate } from "@/types/api"
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import axios from "axios"
@@ -103,7 +104,7 @@ export default function ProjectFiles({ projectId }: ProjectFilesProps) {
 
   // For TicketDetail popup integration
   const [isDetailOpen, setIsDetailOpen] = useState(false)
-  const [selectedTicket, setSelectedTicket] = useState<any | null>(null)
+  const [selectedTicket, setSelectedTicket] = useState<import("../dashboard/ticketsView").Ticket | null>(null)
 
   // Fetch Project Files List
   const { data: filesData, isLoading: isFilesLoading, isError: isFilesError } = useQuery({
@@ -116,7 +117,7 @@ export default function ProjectFiles({ projectId }: ProjectFilesProps) {
   })
 
   // Fetch Project Details (cached, resolved instantly to get complete ticket fields)
-  const { data: projectData } = useQuery({
+  const { data: projectData } = useQuery<import("./utils").ProjectDetail>({
     queryKey: ["project", projectId],
     queryFn: async () => {
       const response = await axios.get(`/api/projects/${projectId}`)
@@ -168,8 +169,8 @@ export default function ProjectFiles({ projectId }: ProjectFilesProps) {
   })
 
   const handleTaskClick = (ticketId: string) => {
-    const fullTicket = projectData?.tickets?.find((t: any) => t.id === ticketId)
-    if (fullTicket) {
+    const fullTicket = projectData?.tickets?.find((t) => t.id === ticketId)
+    if (fullTicket && projectData) {
       setSelectedTicket({
         ...fullTicket,
         project: {
@@ -460,9 +461,9 @@ export default function ProjectFiles({ projectId }: ProjectFilesProps) {
         onOpenChange={setIsDetailOpen}
         ticket={
           selectedTicket
-            ? projectData?.tickets?.find((t: any) => t.id === selectedTicket.id)
+            ? projectData?.tickets?.find((t) => t.id === selectedTicket.id)
               ? {
-                  ...projectData.tickets.find((t: any) => t.id === selectedTicket.id)!,
+                  ...projectData.tickets.find((t) => t.id === selectedTicket.id)!,
                   project: { id: projectId, title: projectData.title },
                 }
               : selectedTicket
@@ -470,7 +471,7 @@ export default function ProjectFiles({ projectId }: ProjectFilesProps) {
         }
         onStatusUpdate={(status, reason) => {
           if (selectedTicket) {
-            const updatePayload: any = { ticketId: selectedTicket.id, status }
+            const updatePayload: TicketStatusUpdate = { ticketId: selectedTicket.id, status }
             if (status === "blocked") {
               updatePayload.reasonBlocked = reason
             } else if (status === "reopen") {

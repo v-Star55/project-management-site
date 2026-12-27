@@ -1,6 +1,8 @@
+import type { ProjectMember } from "@/components/project/utils"
+import type { RequestError } from "@/types/api"
 import React, { useState } from "react"
 import { useRouter } from "next/navigation"
-import { UsersIcon, Trash2Icon, Search, Mail, Briefcase, X, ChevronRight, UserPlusIcon, CheckIcon, ShieldAlertIcon, Loader2Icon, FilterIcon, Trophy, Crown, Sparkles, Clock, TrendingUp, ThumbsUp, Award } from "lucide-react";
+import { UsersIcon, Trash2Icon, Search, Mail, Briefcase, X, UserPlusIcon, CheckIcon, ShieldAlertIcon, Loader2Icon, Trophy, Crown, Sparkles, Award } from "lucide-react";
 import { ProjectDetail, getInitials } from "./utils"
 import { useSelector } from "react-redux"
 import { RootState } from "@/lib/store"
@@ -12,10 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
 
 interface ProjectTeamProps {
   projectData: ProjectDetail
@@ -25,7 +25,7 @@ interface ProjectTeamProps {
 }
 
 interface MemberCardProps {
-  member: any
+  member: ProjectMember
   role: "admin" | "member"
   userId: string
   canRemove: boolean
@@ -167,156 +167,6 @@ function AdminRowCard({
   )
 }
 
-function MemberCard({
-  member,
-  role,
-  userId,
-  canRemove,
-  onRemove,
-  activeTicketsCount,
-  totalTicketsCount,
-}: MemberCardProps) {
-  const router = useRouter()
-
-  const completedTicketsCount = totalTicketsCount - activeTicketsCount
-  const completionRate = totalTicketsCount > 0
-    ? Math.round((completedTicketsCount / totalTicketsCount) * 100)
-    : 0
-
-  // Determine workload status
-  let workloadLabel = "Available"
-  let workloadColor = "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-  let workloadDot = "bg-emerald-500"
-
-  if (activeTicketsCount > 0) {
-    if (activeTicketsCount < 2) {
-      workloadLabel = "Light Load"
-      workloadColor = "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-      workloadDot = "bg-emerald-500"
-    } else if (activeTicketsCount < 5) {
-      workloadLabel = "On Track"
-      workloadColor = "bg-blue-500/10 text-blue-500 border-blue-500/20"
-      workloadDot = "bg-blue-500"
-    } else {
-      workloadLabel = "High Workload"
-      workloadColor = "bg-red-500/10 text-red-500 border-red-500/20"
-      workloadDot = "bg-red-500 animate-pulse"
-    }
-  }
-
-  return (
-    <div
-      className="bg-card/45 backdrop-blur-md border border-border/50 hover:border-primary/45 p-5 hover:bg-card/90 rounded-3xl transition-all duration-300 hover:shadow-lg hover:shadow-primary/5 cursor-pointer group flex flex-col items-center text-center gap-4 relative hover:-translate-y-1 hover:scale-[1.01]"
-      onClick={() => router.push(`/dashboard/${userId}/profile?targetUserId=${member.id}`)}
-    >
-      {/* Delete/Remove button */}
-      {canRemove && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            onRemove()
-          }}
-          className="absolute top-4 right-4 p-2 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-transparent hover:border-destructive/20 opacity-0 group-hover:opacity-100 transition-all duration-200 z-10 cursor-pointer"
-          title="Remove from project"
-        >
-          <Trash2Icon className="size-4" />
-        </button>
-      )}
-
-      {/* Avatar Container using Shadcn Avatar with Glow & Role Indicator */}
-      <div className="relative">
-        <Avatar className={`size-16 rounded-full border-2 ${role === "admin"
-            ? "border-rose-500/30 group-hover:border-rose-500/60"
-            : "border-blue-500/30 group-hover:border-blue-500/60"
-          } group-hover:scale-105 transition-all duration-300 shadow-sm`}>
-          <AvatarImage
-            src={member.imageUrl || undefined}
-            alt={member.name}
-            className="object-cover"
-          />
-          <AvatarFallback className={`size-full flex items-center justify-center text-lg font-black tracking-wider rounded-full bg-gradient-to-br ${role === "admin"
-              ? "from-rose-500/20 to-amber-500/20 text-rose-500"
-              : "from-blue-500/20 to-primary/20 text-blue-500"
-            }`}>
-            {getInitials(member.name)}
-          </AvatarFallback>
-        </Avatar>
-
-        {/* Glowing aura inside card on hover */}
-        <div className={`absolute -inset-1 rounded-full blur-xs opacity-0 group-hover:opacity-20 transition-opacity duration-300 -z-10 ${role === "admin" ? "bg-rose-500" : "bg-blue-500"
-          }`} />
-      </div>
-
-      {/* Information */}
-      <div className="flex flex-col min-w-0 items-center w-full">
-        <span className="text-sm font-extrabold text-foreground group-hover:text-primary transition-colors truncate w-full max-w-[200px]">
-          {member.name}
-        </span>
-        <span className="text-xs text-muted-foreground truncate w-full max-w-[200px] mt-0.5 font-semibold">
-          {member.designation || (role === "admin" ? "Project Admin" : "Project Collaborator")}
-        </span>
-
-        {/* Email link / copy action */}
-        <div className="flex items-center justify-center gap-1.5 mt-1.5 w-full">
-          <span className="text-[10px] text-muted-foreground/85 truncate max-w-[160px] block">
-            {member.email}
-          </span>
-          <a
-            href={`mailto:${member.email}`}
-            onClick={(e) => e.stopPropagation()}
-            className="p-1 rounded-md text-muted-foreground/60 hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
-            title="Send Email"
-          >
-            <Mail className="size-3" />
-          </a>
-        </div>
-      </div>
-
-      {/* Role Badge */}
-      <span className={`px-2.5 py-0.5 text-[9px] font-black rounded-full border capitalize tracking-wider ${role === "admin"
-          ? "bg-rose-500/10 text-rose-500 border-rose-500/20"
-          : "bg-blue-500/10 text-blue-500 border-blue-500/20"
-        }`}>
-        {role === "admin" ? "Admin" : "Member"}
-      </span>
-
-      {/* Workload Section */}
-      <div className="w-full border-t border-border/40 pt-3.5 flex flex-col gap-2 mt-1">
-        <div className="flex items-center justify-between text-[10px] font-bold">
-          <span className="text-muted-foreground">Workload</span>
-          <span className={`px-1.5 py-0.5 rounded text-[9px] font-black border flex items-center gap-1 shrink-0 ${workloadColor}`}>
-            <span className={`size-1.5 rounded-full ${workloadDot}`} />
-            {workloadLabel}
-          </span>
-        </div>
-
-        {totalTicketsCount > 0 ? (
-          <div className="w-full space-y-1">
-            <div className="flex justify-between text-[9px] text-muted-foreground font-semibold">
-              <span>Progress</span>
-              <span>{completedTicketsCount}/{totalTicketsCount} tasks ({completionRate}%)</span>
-            </div>
-            <div className="w-full h-1.5 bg-muted/50 rounded-full overflow-hidden border border-border/20">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${activeTicketsCount >= 5 ? "bg-red-500" : "bg-primary"
-                  }`}
-                style={{ width: `${completionRate}%` }}
-              />
-            </div>
-          </div>
-        ) : (
-          <p className="text-[10px] text-muted-foreground/75 italic">No tasks assigned</p>
-        )}
-      </div>
-
-      {/* Hover visual cue */}
-      <span className="text-[10px] font-black text-primary opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center gap-0.5 mt-1 scale-95 group-hover:scale-100">
-        View Profile <ChevronRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-      </span>
-    </div>
-  )
-}
-
 export default function ProjectTeam({ projectData, userId, companyId, userRole }: ProjectTeamProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -327,7 +177,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
   const isProjectAdmin = projectData.admins?.some((a) => a.id === user?.id)
   const canManageTeam = activeUserRole === "owner" || activeUserRole === "admin" || isProjectAdmin
 
-  const [memberToRemove, setMemberToRemove] = useState<any | null>(null)
+  const [memberToRemove, setMemberToRemove] = useState<ProjectMember | null>(null)
   const [isAlertOpen, setIsAlertOpen] = useState(false)
   const [isManageOpen, setIsManageOpen] = useState(false)
 
@@ -341,9 +191,11 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
   const itemsPerPage = 10
 
   // Reset pagination to page 1 when search or filters change
-  React.useEffect(() => {
+  const [previousFilters, setPreviousFilters] = React.useState({ searchQuery, roleFilter, workloadFilter })
+  if (previousFilters.searchQuery !== searchQuery || previousFilters.roleFilter !== roleFilter || previousFilters.workloadFilter !== workloadFilter) {
+    setPreviousFilters({ searchQuery, roleFilter, workloadFilter })
     setCurrentPage(1)
-  }, [searchQuery, roleFilter, workloadFilter])
+  }
 
   // Dialog Specific State
   const [dialogSearch, setDialogSearch] = useState("")
@@ -351,16 +203,16 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([])
 
   // Don't keep client in project team
-  const admins = (projectData.admins || []).filter(a => a.role !== "client")
-  const members = (projectData.members || []).filter(m => m.role !== "client")
+  const admins = React.useMemo(() => (projectData.admins || []).filter(a => a.role !== "client"), [projectData.admins])
+  const members = React.useMemo(() => (projectData.members || []).filter(m => m.role !== "client"), [projectData.members])
 
   // Compute unique collaborators list
-  const uniqueCollaborators = Array.from(new Set([
+  const uniqueCollaborators = React.useMemo(() => Array.from(new Set([
     ...admins.map(a => a.id),
     ...members.map(m => m.id)
   ])).map(id => {
     return admins.find(a => a.id === id) || members.find(m => m.id === id)
-  }).filter((u): u is NonNullable<typeof u> => !!u)
+  }).filter((u): u is NonNullable<typeof u> => !!u), [admins, members])
 
   const totalTeamSize = uniqueCollaborators.length
 
@@ -380,7 +232,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
     enabled: !!activeCompanyId && isManageOpen,
   })
 
-  const companyUsers = companyUsersData?.teams || []
+  const companyUsers: ProjectMember[] = companyUsersData?.teams || []
 
   // Helper to check if a user is selected in the project
   const getIsSelected = (userId: string, role: string) => {
@@ -400,12 +252,12 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
   }
 
   // Filter company users into project members and rest of company
-  const currentProjectUsers = companyUsers.filter((u: any) => {
+  const currentProjectUsers = companyUsers.filter((u) => {
     if (u.role === "Client") return false
     return getIsSelected(u.id, u.role)
   })
 
-  const otherCompanyUsers = companyUsers.filter((u: any) => {
+  const otherCompanyUsers = companyUsers.filter((u) => {
     if (u.role === "Client") return false
     return !getIsSelected(u.id, u.role)
   })
@@ -421,7 +273,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
     ).length || 0
   }
 
-  const canRemoveMember = (member: any) => {
+  const canRemoveMember = (member: ProjectMember) => {
     if (member.id === user?.id) return false
     if (isOwner) return true
     if (activeUserRole === "admin" && isProjectAdmin) {
@@ -442,7 +294,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
       setIsAlertOpen(false)
       setMemberToRemove(null)
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to remove member")
     }
   })
@@ -459,7 +311,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
       toast.success("Project team updated successfully!")
       setIsManageOpen(false)
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to update project team")
     }
   })
@@ -524,14 +376,14 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
 
   // Dialog Search filtering
   const searchLower = dialogSearch.toLowerCase().trim()
-  const filteredCurrentUsers = currentProjectUsers.filter((u: any) =>
+  const filteredCurrentUsers = currentProjectUsers.filter((u) =>
     !searchLower ||
     u.name.toLowerCase().includes(searchLower) ||
     u.email.toLowerCase().includes(searchLower) ||
     (u.designation && u.designation.toLowerCase().includes(searchLower))
   )
 
-  const filteredOtherUsers = otherCompanyUsers.filter((u: any) =>
+  const filteredOtherUsers = otherCompanyUsers.filter((u) =>
     !searchLower ||
     u.name.toLowerCase().includes(searchLower) ||
     u.email.toLowerCase().includes(searchLower) ||
@@ -915,7 +767,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
           {/* Role Filter */}
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">Role:</span>
-            <Select value={roleFilter} onValueChange={(val: any) => setRoleFilter(val)}>
+            <Select value={roleFilter} onValueChange={(val) => setRoleFilter(val as typeof roleFilter)}>
               <SelectTrigger className="w-[140px] bg-background/50 border border-border/40 rounded-xl text-xs font-semibold h-9 focus:ring-1 focus:ring-primary/40 cursor-pointer">
                 <SelectValue placeholder="All Roles" />
               </SelectTrigger>
@@ -930,7 +782,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
           {/* Workload Filter */}
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">Workload:</span>
-            <Select value={workloadFilter} onValueChange={(val: any) => setWorkloadFilter(val)}>
+            <Select value={workloadFilter} onValueChange={(val) => setWorkloadFilter(val as typeof workloadFilter)}>
               <SelectTrigger className="w-[170px] bg-background/50 border border-border/40 rounded-xl text-xs font-semibold h-9 focus:ring-1 focus:ring-primary/40 cursor-pointer">
                 <SelectValue placeholder="All Workloads" />
               </SelectTrigger>
@@ -1124,7 +976,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
             <div>
               <h4 className="font-bold text-foreground">No team members found</h4>
               <p className="text-xs text-muted-foreground mt-1 max-w-xs leading-relaxed">
-                We couldn't find any team members matching your search query or filters.
+                We couldn&apos;t find any team members matching your search query or filters.
               </p>
             </div>
             <button 
@@ -1194,7 +1046,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
                 <TabsContent value="members" className="mt-4">
                   <div className="border border-border/60 rounded-xl overflow-hidden bg-muted/5 flex flex-col max-h-[350px]">
                     <div className="overflow-y-auto p-2 flex flex-col gap-2">
-                      {filteredCurrentUsers.map((item: any) => {
+                      {filteredCurrentUsers.map((item) => {
                         const isSelected = getIsSelected(item.id, item.role)
                         return (
                           <div
@@ -1240,7 +1092,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
                 <TabsContent value="rest-of-company" className="mt-4">
                   <div className="border border-border/60 rounded-xl overflow-hidden bg-muted/5 flex flex-col max-h-[350px]">
                     <div className="overflow-y-auto p-2 flex flex-col gap-2">
-                      {filteredOtherUsers.map((item: any) => {
+                      {filteredOtherUsers.map((item) => {
                         const isSelected = getIsSelected(item.id, item.role)
                         return (
                           <div
@@ -1316,7 +1168,7 @@ export default function ProjectTeam({ projectData, userId, companyId, userRole }
           <AlertDialogHeader>
             <AlertDialogTitle className="text-foreground">Remove from Project?</AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-xs leading-relaxed">
-              Are you sure you want to remove <strong className="text-foreground">{memberToRemove?.name}</strong> from this project? They will no longer have access to this project's boards, sprints, or files.
+              Are you sure you want to remove <strong className="text-foreground">{memberToRemove?.name}</strong> from this project? They will no longer have access to this project&apos;s boards, sprints, or files.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0 mt-4">

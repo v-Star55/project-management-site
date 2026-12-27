@@ -1,5 +1,6 @@
 "use client"
 
+import type { RequestError } from "@/types/api"
 import React, { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import axios from "axios"
@@ -46,7 +47,7 @@ export default function ExecutiveNotesWidget({ notes }: ExecutiveNotesWidgetProp
       queryClient.invalidateQueries({ queryKey: ["ownerDashboard"] })
       queryClient.invalidateQueries({ queryKey: ["sidebarNotesBadge"] })
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to create note")
     },
   })

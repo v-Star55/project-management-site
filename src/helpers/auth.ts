@@ -25,7 +25,7 @@ export async function getCurrentUser(
             new TextEncoder().encode(process.env.JWT_SECRET!)
         );
         return payload as CustomUserPayload;
-    } catch (error: any) {
+    } catch (error) {
         console.log(error);
         return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
     }

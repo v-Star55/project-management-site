@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/helpers/permission";
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
         const type = searchParams.get("type");
         const status = searchParams.get("status");
 
-        const whereClause: any = {};
+        const whereClause: Prisma.FeedbackWhereInput = {};
 
         // Role-based scoping
         if (dbUser.role === "owner") {

@@ -3,6 +3,7 @@ import { BugIcon, LightbulbIcon, ActivityIcon, HeartIcon, PlusIcon, HelpCircleIc
 import { Badge } from "@/components/ui/badge"
 
 export interface FeedbackComment {
+  isSystem?: boolean
   id: string
   text: string
   createdAt: string

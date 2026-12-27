@@ -55,13 +55,13 @@ import {
 interface FeedbackDetailSheetProps {
   activeFeedback: Feedback | null
   onClose: () => void
-  user: any
+  user: { id: string } | null | undefined
   isAdminOrOwner: boolean
-  deleteFeedbackMutation: any
-  updateStatusMutation: any
-  updateFeedbackMutation: any
-  postCommentMutation: any
-  commentsData: any
+  deleteFeedbackMutation: { isPending: boolean; mutate: (data: string) => void }
+  updateStatusMutation: { isPending: boolean; mutate: (data: { id: string; status: string }) => void }
+  updateFeedbackMutation: { isPending: boolean; mutate: (data: { id: string; subject: string; description: string; type: string; priority: string; projectId: string | null; satisfactionLevel: number | null }) => void }
+  postCommentMutation: { isPending: boolean }
+  commentsData: { comments: import("./types").FeedbackComment[] } | undefined
   isCommentsLoading: boolean
   newCommentText: string
   onNewCommentTextChange: (val: string) => void
@@ -76,7 +76,7 @@ interface FeedbackDetailSheetProps {
     projectId: string
     satisfactionLevel: string
   }
-  onEditFormDataChange: (val: any) => void
+  onEditFormDataChange: (val: FeedbackDetailSheetProps["editFormData"]) => void
   projects: Project[]
 }
 
@@ -114,7 +114,7 @@ export function FeedbackDetailSheet({
                 </div>
                 <div className="flex items-center gap-2">
                   {getStatusBadge(activeFeedback.status)}
-                  
+
                   {/* Action 3-dot Menu */}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -138,7 +138,7 @@ export function FeedbackDetailSheet({
                           <span>Edit Feedback</span>
                         </DropdownMenuItem>
                       )}
-                      
+
                       {/* Delete: Only creator if pending, or admin/owner */}
                       {((activeFeedback.user.id === user?.id && activeFeedback.status === "pending") || isAdminOrOwner) && (
                         <DropdownMenuItem
@@ -155,9 +155,9 @@ export function FeedbackDetailSheet({
                           <span>Delete Feedback</span>
                         </DropdownMenuItem>
                       )}
-                      
+
                       <DropdownMenuSeparator />
-                      
+
                       {/* Close Option */}
                       <DropdownMenuItem
                         onClick={onClose}
@@ -170,14 +170,14 @@ export function FeedbackDetailSheet({
                   </DropdownMenu>
                 </div>
               </div>
-              
+
               {/* Subject - Hide/Render inline if not editing */}
               {!isEditing && (
                 <>
                   <SheetTitle className="text-lg font-extrabold text-foreground mt-3 leading-snug tracking-tight">
                     {activeFeedback.subject}
                   </SheetTitle>
-                  
+
                   {/* Premium Metadata Badges */}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3.5 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1.5 bg-muted/30 border border-border/50 py-1 px-2.5 rounded-full select-none">
@@ -206,7 +206,7 @@ export function FeedbackDetailSheet({
 
             {/* Drawer Scrollable Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              
+
               {isEditing ? (
                 /* ── EDIT MODE FORM ── */
                 <div className="space-y-4">
@@ -297,9 +297,10 @@ export function FeedbackDetailSheet({
                       </Label>
                       <div className="grid grid-cols-10 gap-1 bg-muted/20 p-1.5 border border-border/50 rounded-2xl select-none">
                         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
+
                           const rating = String(num)
                           const isSelected = editFormData.satisfactionLevel === rating
-                          
+
                           let colorClass = "hover:bg-muted-foreground/15 text-muted-foreground hover:scale-105"
                           if (isSelected) {
                             if (num <= 3) colorClass = "bg-red-500 text-white font-black shadow-md hover:bg-red-600 scale-105"
@@ -499,9 +500,9 @@ export function FeedbackDetailSheet({
                       </p>
                       <div className="grid grid-cols-10 gap-1 bg-background p-1.5 border border-border/50 rounded-2xl select-none">
                         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
-                          const rating = String(num)
+
                           const isSelected = activeFeedback.satisfactionLevel === num
-                          
+
                           let colorClass = "hover:bg-muted-foreground/15 text-muted-foreground hover:scale-105"
                           if (isSelected) {
                             if (num <= 3) colorClass = "bg-red-500 text-white font-black shadow-md hover:bg-red-600 scale-105"
@@ -541,7 +542,7 @@ export function FeedbackDetailSheet({
                       <MessageSquareIcon className="size-3.5 text-primary" />
                       <span>Conversation Loop</span>
                     </div>
-                    
+
                     {isCommentsLoading ? (
                       <div className="flex items-center justify-center py-8">
                         <Loader2Icon className="size-5 text-primary animate-spin" />
@@ -558,7 +559,7 @@ export function FeedbackDetailSheet({
                       </div>
                     ) : (
                       <div className="space-y-4">
-                        {commentsData.comments.map((comment: any) => {
+                        {commentsData.comments.map((comment) => {
                           if (comment.isSystem) {
                             return (
                               <div key={comment.id} className="flex items-start gap-3 pl-3 py-1 select-none animate-in fade-in duration-200">

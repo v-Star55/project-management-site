@@ -37,8 +37,8 @@ export async function requireRole(
             ...user,
             role: dbUser.role
         };
-    } catch (error: any) {
+    } catch (error) {
         console.log(error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: error instanceof Error ? error.message : undefined }, { status: 500 });
     }
 }

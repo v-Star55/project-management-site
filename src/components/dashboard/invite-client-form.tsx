@@ -1,5 +1,6 @@
 "use client"
 
+import type { RequestError, ProjectSummary } from "@/types/api"
 import React, { useState } from "react"
 import axios from "axios"
 import { toast } from "sonner"
@@ -34,7 +35,7 @@ export default function InviteClientForm({ companyId, onSuccess }: InviteClientF
     enabled: !!user?.id,
   })
 
-  const projectsList = projectsData || []
+  const projectsList: ProjectSummary[] = projectsData || []
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -83,7 +84,8 @@ export default function InviteClientForm({ companyId, onSuccess }: InviteClientF
       setSelectedProjectIds([])
       
       onSuccess()
-    } catch (error: any) {
+    } catch (cause) {
+      const error = cause as RequestError
       console.error("Invite error:", error)
       const errorMsg = error.response?.data?.error || error.response?.data?.message || "Failed to invite client"
       toast.error(errorMsg)
@@ -190,7 +192,7 @@ export default function InviteClientForm({ companyId, onSuccess }: InviteClientF
           <p className="text-xs text-muted-foreground italic py-1">No projects available</p>
         ) : (
           <div className="max-h-[140px] overflow-y-auto border border-border/40 rounded-xl p-2.5 space-y-1.5 bg-muted/20">
-            {projectsList.map((project: any) => {
+            {projectsList.map((project) => {
               const isChecked = selectedProjectIds.includes(project.id)
               return (
                 <label

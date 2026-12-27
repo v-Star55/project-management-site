@@ -1,5 +1,6 @@
 "use client"
 
+import type { ActivityPage } from "@/types/api"
 import React from "react"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import axios from "axios"
@@ -29,13 +30,13 @@ export default function ProjectActivityCard({ projectId }: ProjectActivityCardPr
       )
       return res.data
     },
-    getNextPageParam: (lastPage: any) => lastPage.nextPage ?? undefined,
+    getNextPageParam: (lastPage: ActivityPage) => lastPage.nextPage ?? undefined,
     initialPageParam: 1,
     enabled: !!projectId,
   })
 
   const allActivityLogs = React.useMemo(() => {
-    return activityData?.pages.flatMap((page: any) => page.activityLogs) || []
+    return activityData?.pages.flatMap((page: ActivityPage) => page.activityLogs) || []
   }, [activityData])
 
   const defaultAvatar = "https://github.com/shadcn.png"
@@ -62,7 +63,7 @@ export default function ProjectActivityCard({ projectId }: ProjectActivityCardPr
       return (
         <div className="space-y-4">
           <div className="space-y-4 max-h-[360px] overflow-y-auto pr-1">
-            {allActivityLogs.map((log: any, index: number) => {
+            {allActivityLogs.map((log: ActivityPage["activityLogs"][number], index: number) => {
               const userInitials = log.user?.name
                 ? log.user.name
                     .split(" ")

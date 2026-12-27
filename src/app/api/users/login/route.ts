@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 export async function POST(request: NextRequest) {
     try {
         const reqBody = await request.json();
-        const { email, password, role } = reqBody;
+        const { email, password } = reqBody;
         const user = await prisma.user.findUnique({ where: { email } });
         if (!user) {
             return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
         response.cookies.set("token", token, { httpOnly: true });
         
         return response;
-    } catch (error : any) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    } catch (error) {
+        return NextResponse.json({ error: (error instanceof Error ? error.message : undefined) }, { status: 500 });
     }
 }

@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/helpers/permission";
@@ -388,7 +389,7 @@ export async function PATCH(req: NextRequest) {
             }
         }
 
-        const updateData: any = {};
+        const updateData: Prisma.TicketUncheckedUpdateInput = {};
         if (title !== undefined) updateData.title = title;
         if (description !== undefined) updateData.description = description;
         if (assignedUserId !== undefined) {

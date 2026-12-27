@@ -1,5 +1,6 @@
 "use client"
 
+import type { RequestError, ProjectSummary } from "@/types/api"
 import { useState } from "react";
 import { UsersIcon, UserPlusIcon, MoreVerticalIcon, SearchIcon, BriefcaseIcon, PlusIcon, FolderOpenIcon, UserCheckIcon, SparklesIcon, CircleDotIcon, CalendarIcon, ClockIcon, RefreshCwIcon, BanIcon } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
@@ -44,7 +45,7 @@ export default function TeamsView() {
   const [isInviteOpen, setIsInviteOpen] = useState<boolean>(false)
   const [memberToRemove, setMemberToRemove] = useState<{ id: string; name: string } | null>(null)
   const [isAlertOpen, setIsAlertOpen] = useState<boolean>(false)
-  
+
   // New States for Project Assignments
   const [isAssignOpen, setIsAssignOpen] = useState<boolean>(false)
   const [assignTargetMember, setAssignTargetMember] = useState<TeamMember | null>(null)
@@ -65,7 +66,7 @@ export default function TeamsView() {
   // Deactivate/Reactivate confirmation state
   const [isToggleActiveOpen, setIsToggleActiveOpen] = useState<boolean>(false)
   const [toggleActiveTarget, setToggleActiveTarget] = useState<TeamMember | null>(null)
-  
+
   const { user } = useSelector((state: RootState) => state.user)
   const companyId = user?.company?.id
 
@@ -89,7 +90,7 @@ export default function TeamsView() {
   })
 
   const queryClient = useQueryClient()
-  const projectsList = projectsData || []
+  const projectsList: ProjectSummary[] = projectsData || []
   const currentUserRole = user?.role || ""
   const isOwner = currentUserRole === "owner"
   const isSystemAdmin = currentUserRole === "admin"
@@ -99,7 +100,7 @@ export default function TeamsView() {
   // - Admin/Member: projects they are member of or admin of.
   const allowedProjects = projectsList;
 
-  const adminManagedProjectIds = allowedProjects.map((p: any) => p.id)
+  const adminManagedProjectIds = allowedProjects.map((p) => p.id)
 
   // Filter teamList: for non-owners, only show members in their projects
   const rawTeamList: TeamMember[] = data?.teams || []
@@ -108,10 +109,10 @@ export default function TeamsView() {
     if (member.isActive === false) return false // Exclude deactivated
     if (member.isPending === true) return false // Exclude pending invites
     if (isOwner) return true
-    
+
     // For non-owners (Admin, Member, QA, etc.): only show members who share a project with them, plus themselves
     if (member.id === user?.id) return true
-    return member.projects?.some((p: any) => adminManagedProjectIds.includes(p.id))
+    return member.projects?.some((p) => adminManagedProjectIds.includes(p.id))
   })
 
   // Apply role filter pills
@@ -153,7 +154,7 @@ export default function TeamsView() {
   })
 
   const onlineCount = activeTeamBase.filter(m => m.status === "Online").length
-  const adminCount = activeTeamBase.filter(m => m.role === "Admin" || m.role === "Owner").length
+
   const totalProjectsManaged = allowedProjects.length
 
   // Role pill counts (from activeTeamBase, not filtered)
@@ -176,7 +177,7 @@ export default function TeamsView() {
       setIsAssignOpen(false)
       setAssignTargetMember(null)
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to update assignments")
     }
   })
@@ -193,7 +194,7 @@ export default function TeamsView() {
       setUnassignedTargetMember(null)
       setSelectedSingleProjectId("")
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to assign to project")
     }
   })
@@ -211,7 +212,7 @@ export default function TeamsView() {
       setChangeRoleTarget(null)
       setSelectedNewRole("")
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to change role")
     }
   })
@@ -228,12 +229,12 @@ export default function TeamsView() {
       setIsToggleActiveOpen(false)
       setToggleActiveTarget(null)
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to update member status")
     }
   })
 
-  const canRemove = (memberId: string, memberRole: string) => {
+  const canRemove = (memberId: string) => {
     if (memberId === user?.id) return false
     if (isOwner) return true
     return false
@@ -265,7 +266,8 @@ export default function TeamsView() {
       await axios.delete(`/api/teams/${companyId}?memberId=${memberId}`)
       toast.success(`${memberName} has been removed successfully.`)
       refetch()
-    } catch (error: any) {
+    } catch (cause) {
+      const error = cause as RequestError
       console.error(error)
       const errorMsg = error.response?.data?.error || error.response?.data?.message || "Failed to remove member"
       toast.error(errorMsg)
@@ -384,7 +386,7 @@ export default function TeamsView() {
 
       {/* Tabs Layout Container */}
       <Tabs defaultValue="all-members" className="w-full space-y-6">
-        
+
         {/* Navigation & Controls Row */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-2 border-b border-border/40">
           <TabsList className="bg-muted/40 p-1 rounded-xl border border-border/30 h-10 shrink-0">
@@ -624,7 +626,7 @@ export default function TeamsView() {
                                 Deactivate Member
                               </DropdownMenuItem>
                             )}
-                            {canRemove(member.id, member.role) && (
+                            {canRemove(member.id) && (
                               <DropdownMenuItem
                                 className="text-destructive font-semibold cursor-pointer"
                                 onClick={() => handleRemoveMember(member.id, member.name)}
@@ -726,7 +728,7 @@ export default function TeamsView() {
                   >
                     {/* Subtle top indicator for pending */}
                     <div className="absolute top-0 left-0 right-0 h-1 bg-amber-500/30" />
-                    
+
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <Avatar className="size-11 border border-border bg-amber-500/5">
@@ -899,7 +901,7 @@ export default function TeamsView() {
             {projectsList.length === 0 ? (
               <p className="text-xs text-muted-foreground py-4 text-center">No projects available in this company.</p>
             ) : (
-              projectsList.map((project: any) => {
+              projectsList.map((project) => {
                 const isChecked = selectedProjectIdsToAssign.includes(project.id)
                 return (
                   <label
@@ -977,7 +979,7 @@ export default function TeamsView() {
                 <SelectValue placeholder="Choose a project" />
               </SelectTrigger>
               <SelectContent className="bg-popover border border-border text-popover-foreground rounded-xl">
-                {allowedProjects.map((project: any) => (
+                {allowedProjects.map((project) => (
                   <SelectItem key={project.id} value={project.id}>
                     {project.title}
                   </SelectItem>

@@ -1,19 +1,18 @@
+import type { RequestError, ChatMessage } from "@/types/api"
 import React, { useState, useEffect, useRef } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import axios from "axios"
 import Image from "next/image"
-import { 
-  MessageSquareIcon, 
-  SendIcon, 
-  SearchIcon, 
-  StarIcon, 
-  Trash2Icon, 
-  CopyIcon, 
-  CheckIcon, 
-  UsersIcon, 
+import {
+  MessageSquareIcon,
+  SendIcon,
+  SearchIcon,
+  StarIcon,
+  Trash2Icon,
+  CopyIcon,
+  CheckIcon,
   SmileIcon,
   SparklesIcon,
-  ActivityIcon,
   ClockIcon,
   Plus,
   Pin,
@@ -26,7 +25,7 @@ import {
   Heart,
   TrendingUp,
   MoreHorizontal,
-  Info
+  Info,
 } from "lucide-react"
 import { Spinner } from "@/components/ui/spinner"
 import {
@@ -80,37 +79,15 @@ interface DiscussionGroup {
   }[]
 }
 
-interface FileRecord {
-  id: string
-  fileName: string
-  fileUrl: string
-  createdAt: string
-  ticketId: string
-  ticket: {
-    id: string
-    title: string
-    status: string
-    priority: string
-  }
-  uploadedById: string | null
-  uploadedBy: {
-    id: string
-    name: string
-    email: string
-    imageUrl: string | null
-  } | null
-}
-
 export default function ProjectDiscussions({ projectId, currentUserId, projectData, userRole }: ProjectDiscussionsProps) {
   const queryClient = useQueryClient()
   const [selectedGroupId, setSelectedGroupId] = useState<string>("")
   const [messageText, setMessageText] = useState("")
-  const [searchQuery, setSearchQuery] = useState("")
+  const searchQuery = ""
   const [showStarredOnly, setShowStarredOnly] = useState(false)
   const [channelSearchQuery, setChannelSearchQuery] = useState("")
   const [channelTypeFilter, setChannelTypeFilter] = useState<string>("all")
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null)
-  const [ablyStatus, setAblyStatus] = useState<"connected" | "connecting" | "failed">("connecting")
   const [showDetails, setShowDetails] = useState(true)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
@@ -124,7 +101,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
   const [newChannelTickets, setNewChannelTickets] = useState<string[]>([])
 
   // Construct unique member list for sidebar & modal
-  const allMembersMap = new Map()
+  const allMembersMap = new Map<string, DiscussionGroup["members"][number] & { isAdmin: boolean }>()
   projectData.admins?.forEach(m => allMembersMap.set(m.id, { ...m, isAdmin: true }))
   projectData.members?.forEach(m => {
     if (!allMembersMap.has(m.id)) {
@@ -156,6 +133,8 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
     return matchesSearch && matchesType
   })
   const currentChannel = allChannels.find(g => g.id === selectedGroupId) || allChannels[0]
+  const validGroupId = currentChannel?.id ?? ""
+  if (selectedGroupId !== validGroupId) setSelectedGroupId(validGroupId)
 
   // Fetch Messages for the selected channel
   const { data: messagesData, isLoading: isMessagesLoading } = useQuery({
@@ -169,37 +148,37 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
   })
 
   // Standalone Ably event handlers
-  const handleProjectMessageReceived = (msg: any) => {
-    const newMessage = msg.data
+  const handleProjectMessageReceived = React.useEffectEvent((msg: import("ably").Message) => {
+    const newMessage: ChatMessage = msg.data
     const newMessageGroupId = newMessage.discussionGroupId
     if (!newMessageGroupId) return
-    queryClient.setQueryData(["projectMessages", projectId, newMessageGroupId], (old: any) => {
+    queryClient.setQueryData<ChatMessage[]>(["projectMessages", projectId, newMessageGroupId], (old) => {
       const oldMessages = old || []
-      if (oldMessages.some((m: any) => m.id === newMessage.id)) {
+      if (oldMessages.some((m) => m.id === newMessage.id)) {
         return oldMessages
       }
       return [...oldMessages, newMessage]
     })
-  }
+  })
 
-  const handleProjectMessageUpdated = (msg: any) => {
-    const updatedMessage = msg.data
+  const handleProjectMessageUpdated = React.useEffectEvent((msg: import("ably").Message) => {
+    const updatedMessage: ChatMessage = msg.data
     const updatedMessageGroupId = updatedMessage.discussionGroupId
     if (!updatedMessageGroupId) return
-    queryClient.setQueryData(["projectMessages", projectId, updatedMessageGroupId], (old: any) => {
+    queryClient.setQueryData<ChatMessage[]>(["projectMessages", projectId, updatedMessageGroupId], (old) => {
       const oldMessages = old || []
-      return oldMessages.map((m: any) => m.id === updatedMessage.id ? updatedMessage : m)
+      return oldMessages.map((m) => m.id === updatedMessage.id ? updatedMessage : m)
     })
-  }
+  })
 
-  const handleProjectMessageDeleted = (msg: any) => {
+  const handleProjectMessageDeleted = React.useEffectEvent((msg: import("ably").Message) => {
     const { id: deletedMessageId } = msg.data
     if (!selectedGroupId) return
-    queryClient.setQueryData(["projectMessages", projectId, selectedGroupId], (old: any) => {
+    queryClient.setQueryData<ChatMessage[]>(["projectMessages", projectId, selectedGroupId], (old) => {
       const oldMessages = old || []
-      return oldMessages.filter((m: any) => m.id !== deletedMessageId)
+      return oldMessages.filter((m) => m.id !== deletedMessageId)
     })
-  }
+  })
 
   // Subscribe to Ably for realtime messages
   useEffect(() => {
@@ -223,15 +202,6 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
       console.debug("Ably subscription delete error:", err)
     })
 
-    if (ably.connection.state === "connected") {
-      setAblyStatus("connected")
-    }
-
-    ably.connection.on("connected", () => setAblyStatus("connected"))
-    ably.connection.on("connecting", () => setAblyStatus("connecting"))
-    ably.connection.on("failed", () => setAblyStatus("failed"))
-    ably.connection.on("disconnected", () => setAblyStatus("failed"))
-
     return () => {
       channel.unsubscribe()
       if (ably.connection.state !== "closed" && ably.connection.state !== "closing") {
@@ -240,17 +210,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
     }
   }, [projectId, queryClient])
 
-  useEffect(() => {
-    if (allChannels.length > 0) {
-      if (!selectedGroupId || !allChannels.some(g => g.id === selectedGroupId)) {
-        setSelectedGroupId(allChannels[0].id)
-      }
-    } else {
-      setSelectedGroupId("")
-    }
-  }, [allChannels, selectedGroupId])
-
-  const messagesList = messagesData || []
+  const messagesList = React.useMemo<ChatMessage[]>(() => messagesData || [], [messagesData])
 
   // Mutation to send a message
   const sendMessageMutation = useMutation({
@@ -265,7 +225,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
     onSuccess: () => {
       setMessageText("")
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to send message")
     }
   })
@@ -278,9 +238,9 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
     },
     onSuccess: (updatedMsg) => {
       const msgGroupId = updatedMsg.discussionGroupId || "general"
-      queryClient.setQueryData(["projectMessages", projectId, msgGroupId], (old: any) => {
+      queryClient.setQueryData<ChatMessage[]>(["projectMessages", projectId, msgGroupId], (old) => {
         const oldMessages = old || []
-        return oldMessages.map((m: any) => m.id === updatedMsg.id ? updatedMsg : m)
+        return oldMessages.map((m) => m.id === updatedMsg.id ? updatedMsg : m)
       })
     },
     onError: () => {
@@ -295,9 +255,9 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
       return response.data
     },
     onSuccess: (data) => {
-      queryClient.setQueryData(["projectMessages", projectId, selectedGroupId], (old: any) => {
+      queryClient.setQueryData<ChatMessage[]>(["projectMessages", projectId, selectedGroupId], (old) => {
         const oldMessages = old || []
-        return oldMessages.filter((m: any) => m.id !== data.messageId)
+        return oldMessages.filter((m) => m.id !== data.messageId)
       })
       toast.success("Message deleted")
     },
@@ -314,9 +274,9 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
     },
     onSuccess: (updatedGroup) => {
       toast.success(updatedGroup.isArchived ? "Channel closed/archived" : "Channel reopened")
-      queryClient.setQueryData(["projectDiscussionGroups", projectId], (old: any) => {
+      queryClient.setQueryData<DiscussionGroup[]>(["projectDiscussionGroups", projectId], (old) => {
         const oldGroups = old || []
-        return oldGroups.map((g: any) => g.id === updatedGroup.id ? updatedGroup : g)
+        return oldGroups.map((g) => g.id === updatedGroup.id ? updatedGroup : g)
       })
     },
     onError: () => {
@@ -332,9 +292,9 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
     },
     onSuccess: (updatedGroup) => {
       toast.success(updatedGroup.isPinned ? "Channel pinned" : "Channel unpinned")
-      queryClient.setQueryData(["projectDiscussionGroups", projectId], (old: any) => {
+      queryClient.setQueryData<DiscussionGroup[]>(["projectDiscussionGroups", projectId], (old) => {
         const oldGroups = old || []
-        return oldGroups.map((g: any) => g.id === updatedGroup.id ? updatedGroup : g)
+        return oldGroups.map((g) => g.id === updatedGroup.id ? updatedGroup : g)
       })
     },
     onError: () => {
@@ -350,9 +310,9 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
     },
     onSuccess: (data) => {
       toast.success("Channel deleted successfully")
-      queryClient.setQueryData(["projectDiscussionGroups", projectId], (old: any) => {
+      queryClient.setQueryData<DiscussionGroup[]>(["projectDiscussionGroups", projectId], (old) => {
         const oldGroups = old || []
-        return oldGroups.filter((g: any) => g.id !== data.groupId)
+        return oldGroups.filter((g) => g.id !== data.groupId)
       })
       setSelectedGroupId("")
     },
@@ -386,10 +346,10 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
     },
     onSuccess: ({ group: newGroup, isEdit }) => {
       toast.success(isEdit ? `Channel #${newGroup.title} updated!` : `Channel #${newGroup.title} created!`)
-      queryClient.setQueryData(["projectDiscussionGroups", projectId], (old: any) => {
+      queryClient.setQueryData<DiscussionGroup[]>(["projectDiscussionGroups", projectId], (old) => {
         const oldGroups = old || []
         if (isEdit) {
-          return oldGroups.map((g: any) => g.id === newGroup.id ? newGroup : g)
+          return oldGroups.map((g) => g.id === newGroup.id ? newGroup : g)
         } else {
           return [...oldGroups, newGroup]
         }
@@ -406,7 +366,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
       setNewChannelMembers([])
       setNewChannelTickets([])
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       toast.error(err.response?.data?.error || "Failed to save channel details")
     }
   })
@@ -445,21 +405,19 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
   }, [messagesList, searchQuery, showStarredOnly])
 
   // Filter messages based on search query and starred status
-  const filteredMessages = messagesList.filter((msg: any) => {
+  const filteredMessages = messagesList.filter((msg) => {
     const matchesSearch = searchQuery.trim() === "" || msg.text.toLowerCase().includes(searchQuery.toLowerCase())
     const matchesStarred = !showStarredOnly || msg.isStarred
     return matchesSearch && matchesStarred
   })
 
-  const totalStarred = messagesList.filter((msg: any) => msg.isStarred).length
-
   // Filter team members list in sidebar to show current channel members
   const currentChannelMembers = currentChannel
-    ? uniqueMembers.filter(m => currentChannel.members?.some((cm: any) => cm.id === m.id))
+    ? uniqueMembers.filter(m => currentChannel.members?.some((cm) => cm.id === m.id))
     : []
 
   // Check if current user can delete a message
-  const canDeleteMessage = (msg: any) => {
+  const canDeleteMessage = (msg: ChatMessage) => {
     const isProjectAdmin = projectData.admins?.some(a => a.id === currentUserId) || false
     const isSender = msg.userId === currentUserId
     return isSender || isProjectAdmin
@@ -511,8 +469,6 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
     }
   }
 
-
-
   const getRelativeTime = (dateStr: string) => {
     const date = new Date(dateStr)
     const now = new Date()
@@ -547,10 +503,10 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
 
   return (
     <div className="bg-transparent flex flex-1 w-full h-full overflow-hidden animate-in fade-in duration-200">
-      
+
       {/* 1. Left Sidebar Pane */}
       <div className="w-72 border-r border-border/40 bg-muted/5 flex flex-col shrink-0">
-        
+
         {/* Channels Section - occupy full height */}
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 shrink-0">
@@ -588,7 +544,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
                 className="w-full pl-8 pr-3 py-1.5 bg-muted/40 border border-border/40 rounded-lg text-xs placeholder:text-muted-foreground/60 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-all text-foreground"
               />
             </div>
-            
+
             {/* Type Filter Select */}
             <div className="flex gap-1.5">
               <Select value={channelTypeFilter} onValueChange={setChannelTypeFilter}>
@@ -609,7 +565,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
                   <SelectItem className="text-xs rounded-lg cursor-pointer" value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
-              
+
               {(channelSearchQuery || channelTypeFilter !== "all") && (
                 <button
                   onClick={() => {
@@ -690,7 +646,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
       ) : (
         <>
           <div className="flex-1 flex flex-col h-full bg-background border-r border-border/40">
-        
+
         {/* Header */}
         <div className="p-4 border-b border-border/40 bg-muted/5 flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -710,7 +666,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
                   : currentChannel.content || "No topic set for this channel."
                 }
               </p>
-              
+
               {/* Display Associated Tickets in Header */}
               {currentChannel.tickets && currentChannel.tickets.length > 0 && (
                 <div className="flex items-center gap-1.5 flex-wrap mt-1">
@@ -739,7 +695,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
                 Clear Filter
               </button>
             )}
-            
+
             <button
               onClick={() => setShowDetails(prev => !prev)}
               className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
@@ -760,14 +716,14 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
 
         {/* Messages Scroll Feed */}
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5 bg-muted/3">
-          
+
           {isMessagesLoading ? (
             <div className="flex-1 flex flex-col items-center justify-center">
               <Spinner className="size-6 text-primary animate-spin mb-2" />
               <p className="text-xs text-muted-foreground animate-pulse">Loading channel messages...</p>
             </div>
           ) : filteredMessages.length > 0 ? (
-            filteredMessages.map((msg: any) => {
+            filteredMessages.map((msg) => {
               const isMe = msg.userId === currentUserId
               const msgInitials = msg.user?.name
                 ? msg.user.name.split(" ").map((w: string) => w[0]).join("").toUpperCase().slice(0, 2)
@@ -785,7 +741,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
 
               return (
                 <div key={msg.id} className="flex flex-col gap-3">
-                  
+
                   {/* Date Separator */}
                   {showDateSeparator && (
                     <div className="flex items-center justify-center my-2 select-none">
@@ -801,7 +757,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
                   <div className={`relative flex gap-3 max-w-[85%] group ${
                     isMe ? "self-end flex-row-reverse" : "self-start"
                   }`}>
-                    
+
                     {/* Hover actions menu bar */}
                     <div className={`absolute -top-3.5 flex items-center bg-card border border-border/60 shadow-xs rounded-xl p-1 gap-1.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-150 ${
                       isMe ? "left-0" : "right-0"
@@ -859,7 +815,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
 
                     {/* Content wrapper */}
                     <div className="flex flex-col gap-1 min-w-0">
-                      
+
                       {/* Sender Meta */}
                       <div className={`flex items-center gap-2 text-[10px] text-muted-foreground ${
                         isMe ? "justify-end" : "justify-start"
@@ -919,7 +875,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
 
         {/* Chat Input Area */}
         <div className="p-4 border-t border-border/40 bg-background flex flex-col gap-3">
-          
+
           {/* Reaction Shortcuts Row */}
           <div className="flex items-center justify-between border-b border-border/20 pb-2 text-[10px] text-muted-foreground">
             <div className="flex items-center gap-1 px-1">
@@ -972,11 +928,11 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
       {/* 3. Right Details Pane */}
       {showDetails && (
         <div className="w-80 bg-muted/5 flex flex-col shrink-0 h-full overflow-y-auto border-l border-border/40 animate-in slide-in-from-right duration-200 p-4 gap-4 scrollbar-thin">
-          
+
           {/* Section: About this discussion */}
           <div className="bg-card/40 border border-border/40 rounded-xl p-4 flex flex-col gap-3">
             <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">About this discussion</h4>
-            
+
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted-foreground font-semibold">Type</span>
@@ -1072,7 +1028,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
             <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">
               Participants ({currentChannelMembers.length})
             </h4>
-            
+
             <div className="flex -space-x-1.5 overflow-hidden">
               {currentChannelMembers.slice(0, 5).map((member) => (
                 <div key={member.id} className="relative inline-block" title={member.name}>
@@ -1105,7 +1061,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
             <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">
               Related Tickets ({currentChannel.tickets?.length || 0})
             </h4>
-            
+
             {currentChannel.tickets && currentChannel.tickets.length > 0 ? (
               <div className="flex flex-col gap-2">
                 {currentChannel.tickets.map(ticket => (
@@ -1132,7 +1088,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
           {/* Section: Actions */}
           <div className="bg-card/40 border border-border/40 rounded-xl p-4 flex flex-col gap-3">
             <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">Actions</h4>
-            
+
             <div className="flex flex-col gap-1.5">
               <button
                 onClick={() => {
@@ -1176,7 +1132,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
           <div className="bg-card border border-border rounded-2xl w-full max-w-md shadow-xl flex flex-col overflow-y-auto max-h-[90vh] animate-in zoom-in-95 duration-200">
-            
+
             {/* Modal Header */}
             <div className="p-4 border-b border-border/40 bg-muted/10 flex justify-between items-center shrink-0">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
@@ -1203,7 +1159,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
               }} 
               className="p-5 flex flex-col gap-4"
             >
-              
+
               {/* Channel Name */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Channel Name</label>
@@ -1223,7 +1179,7 @@ export default function ProjectDiscussions({ projectId, currentUserId, projectDa
               {/* Channel Type */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Channel Type</label>
-                <Select value={newChannelType} onValueChange={(val: any) => setNewChannelType(val)}>
+                <Select value={newChannelType} onValueChange={(val) => setNewChannelType(val as typeof newChannelType)}>
                   <SelectTrigger className="w-full px-3 py-2.5 bg-muted/30 border border-border/60 rounded-xl text-xs text-foreground focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all">
                     <SelectValue placeholder="Select Type" />
                   </SelectTrigger>

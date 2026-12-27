@@ -1,5 +1,6 @@
 "use client"
 
+import type { ActivityPage } from "@/types/api"
 import React from "react"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { useSelector } from "react-redux"
@@ -32,13 +33,13 @@ export default function RecentActivityCard({ className }: RecentActivityCardProp
       )
       return res.data
     },
-    getNextPageParam: (lastPage: any) => lastPage.nextPage ?? undefined,
+    getNextPageParam: (lastPage: ActivityPage) => lastPage.nextPage ?? undefined,
     initialPageParam: 1,
     enabled: !!userId,
   })
 
   const allActivityLogs = React.useMemo(() => {
-    return activityData?.pages.flatMap((page: any) => page.activityLogs) || []
+    return activityData?.pages.flatMap((page: ActivityPage) => page.activityLogs) || []
   }, [activityData])
 
   const defaultAvatar = "https://github.com/shadcn.png"
@@ -55,7 +56,7 @@ export default function RecentActivityCard({ className }: RecentActivityCardProp
         {allActivityLogs.length > 0 ? (
           <div className="flex-1 flex flex-col min-h-0 justify-between">
             <div className="space-y-6 flex-1 overflow-y-auto pr-1 pb-4">
-              {allActivityLogs.map((log: any, index: number) => (
+              {allActivityLogs.map((log: ActivityPage["activityLogs"][number], index: number) => (
                 <div key={log.id} className="flex gap-4 relative group">
                   <Avatar className="size-9 border border-border bg-background z-10 relative shrink-0">
                     <AvatarImage src={log.user.imageUrl || defaultAvatar} />

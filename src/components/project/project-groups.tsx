@@ -1,11 +1,12 @@
 "use client"
 
-import React, { useState, useEffect } from "react";
+import type { RequestError } from "@/types/api"
+import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import axios from "axios"
 import { format } from "date-fns"
 import { toast } from "sonner"
-import { PlusIcon, CalendarIcon, XIcon, Loader2Icon, LayersIcon, CheckCircle2Icon, TrendingUpIcon, BookmarkIcon, InfoIcon } from "lucide-react";
+import { PlusIcon, CalendarIcon, XIcon, Loader2Icon, LayersIcon, TrendingUpIcon, BookmarkIcon, InfoIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -140,7 +141,7 @@ export default function ProjectGroups({ projectId, userRole, isProjectAdmin }: P
   const queryClient = useQueryClient()
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null)
-  
+
   // Create Group Form States
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
@@ -181,7 +182,7 @@ export default function ProjectGroups({ projectId, userRole, isProjectAdmin }: P
       toast.success("Group created successfully!")
       setIsCreateOpen(false)
     },
-    onError: (err: any) => {
+    onError: (err: RequestError) => {
       const errMsg = err.response?.data?.error || "Failed to create group"
       toast.error(errMsg)
     }
@@ -218,7 +219,9 @@ export default function ProjectGroups({ projectId, userRole, isProjectAdmin }: P
   }
 
   // Reset form when modal opens
-  useEffect(() => {
+  const [previousFormSource, setPreviousFormSource] = useState(false)
+  if (previousFormSource !== isCreateOpen) {
+    setPreviousFormSource(isCreateOpen)
     if (isCreateOpen) {
       setName("")
       setDescription("")
@@ -228,7 +231,7 @@ export default function ProjectGroups({ projectId, userRole, isProjectAdmin }: P
       setStartDate(undefined)
       setEndDate(undefined)
     }
-  }, [isCreateOpen])
+  }
 
   if (isLoading) {
     return (

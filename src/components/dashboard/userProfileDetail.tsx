@@ -1,5 +1,6 @@
 "use client"
 
+import type { RequestError } from "@/types/api"
 import * as React from "react"
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios"
@@ -11,10 +12,9 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner"
 import { PencilIcon } from "lucide-react"
-
 
 const DESIGNATIONS = [
   {
@@ -97,8 +97,6 @@ const DESIGNATIONS = [
     ]
   }
 ]
-
-
 
 import { ClockIcon, BriefcaseIcon, CalendarIcon, MailIcon, ActivityIcon, FolderIcon, ListTodoIcon, AlertTriangleIcon, Clock3Icon, BarChart3Icon, SearchIcon } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -236,58 +234,6 @@ const getInitials = (name: string): string => {
     .slice(0, 2)
 }
 
-const getWeeklyChartData = (logs: TimeLog[]) => {
-  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const hoursMap: Record<string, number> = {
-    Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0
-  };
-  
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  
-  let hasLogThisWeek = false;
-  logs.forEach(log => {
-    const logDate = new Date(log.startTime);
-    if (logDate >= sevenDaysAgo) {
-      const dayName = days[logDate.getDay()];
-      hoursMap[dayName] += (log.duration || 0) / 60;
-      hasLogThisWeek = true;
-    }
-  });
-
-  if (!hasLogThisWeek) {
-    // Elegant fallback visuals for mock details
-    return [
-      { day: "Sun", hours: 0 },
-      { day: "Mon", hours: 4.5 },
-      { day: "Tue", hours: 6.2 },
-      { day: "Wed", hours: 7.8 },
-      { day: "Thu", hours: 5.0 },
-      { day: "Fri", hours: 6.5 },
-      { day: "Sat", hours: 1.2 },
-    ];
-  }
-  
-  return days.map(day => ({
-    day,
-    hours: Math.round(hoursMap[day] * 10) / 10
-  }));
-}
-
-const CustomBarTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number }>; label?: string }) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-card border border-border/60 rounded-xl px-3 py-2 shadow-xl text-xs">
-        <p className="font-bold text-foreground mb-0.5">{label}</p>
-        <p className="text-primary font-medium">
-          Hours Logged: <span className="font-bold">{payload[0].value} hrs</span>
-        </p>
-      </div>
-    )
-  }
-  return null
-}
-
 interface UserProfileDetailProps {
   userId: string
   isSheet?: boolean
@@ -323,7 +269,10 @@ export default function UserProfileDetail({ userId, isSheet = false }: UserProfi
   })
 
   // Pre-fill fields when dialog opens
-  React.useEffect(() => {
+  const formSource = { basicInfo: data?.basicInfo, isEditDialogOpen }
+  const [previousFormSource, setPreviousFormSource] = React.useState<typeof formSource | null>(null)
+  if (!previousFormSource || previousFormSource.basicInfo !== data?.basicInfo || previousFormSource.isEditDialogOpen !== isEditDialogOpen) {
+    setPreviousFormSource(formSource)
     if (data?.basicInfo) {
       setEditName(data.basicInfo.name || "")
       setEditEmail(data.basicInfo.email || "")
@@ -338,7 +287,7 @@ export default function UserProfileDetail({ userId, isSheet = false }: UserProfi
         setEditDesignation("none")
       }
     }
-  }, [data?.basicInfo, isEditDialogOpen])
+  }
 
   if (isLoading) {
     return (
@@ -408,7 +357,8 @@ export default function UserProfileDetail({ userId, isSheet = false }: UserProfi
       setIsEditDialogOpen(false)
       // Hard refresh or reload is safest to update all context/redux
       window.location.reload()
-    } catch (error: any) {
+    } catch (cause) {
+      const error = cause as RequestError
       console.error(error)
       toast.error(error.response?.data?.error || "Failed to update profile")
     } finally {
@@ -421,27 +371,27 @@ export default function UserProfileDetail({ userId, isSheet = false }: UserProfi
     const now = new Date()
     const currentDay = now.getDay()
     const daysToMonday = currentDay === 0 ? 6 : currentDay - 1
-    
+
     const startOfThisWeek = new Date(now)
     startOfThisWeek.setDate(now.getDate() - daysToMonday)
     startOfThisWeek.setHours(0, 0, 0, 0)
-    
+
     const endOfThisWeek = new Date(startOfThisWeek)
     endOfThisWeek.setDate(startOfThisWeek.getDate() + 6)
     endOfThisWeek.setHours(23, 59, 59, 999)
-    
+
     const startOfLastWeek = new Date(startOfThisWeek)
     startOfLastWeek.setDate(startOfThisWeek.getDate() - 7)
-    
+
     const endOfLastWeek = new Date(startOfLastWeek)
     endOfLastWeek.setDate(startOfLastWeek.getDate() + 6)
     endOfLastWeek.setHours(23, 59, 59, 999)
-    
+
     return { startOfThisWeek, endOfThisWeek, startOfLastWeek, endOfLastWeek }
   }
 
   const { startOfThisWeek, endOfThisWeek, startOfLastWeek, endOfLastWeek } = getWeekRanges()
-  
+
   let thisWeekMinutes = 0
   let lastWeekMinutes = 0
   const dailyMinutesThisWeek: Record<string, number> = {
@@ -451,7 +401,7 @@ export default function UserProfileDetail({ userId, isSheet = false }: UserProfi
   timeLogs.forEach(log => {
     const logDate = new Date(log.startTime)
     const duration = log.duration || 0
-    
+
     if (logDate >= startOfThisWeek && logDate <= endOfThisWeek) {
       thisWeekMinutes += duration
       const dayIndex = logDate.getDay()
@@ -486,12 +436,6 @@ export default function UserProfileDetail({ userId, isSheet = false }: UserProfi
     changeType = "up"
   }
 
-  const formatHoursAndMinutes = (totalMinutes: number) => {
-    const hours = Math.floor(totalMinutes / 60)
-    const minutes = totalMinutes % 60
-    return `${hours}h ${minutes}m`
-  }
-
   // Task Overview Pie Chart details
   const hasTicketData = (ticketStats?.total || 0) > 0
   const pieData = hasTicketData 
@@ -507,8 +451,6 @@ export default function UserProfileDetail({ userId, isSheet = false }: UserProfi
         { name: "In Review", value: 1, color: "#f97316" },
         { name: "Completed", value: 1, color: "#22c55e" },
       ]
-
-
 
   // Filter time logs
   const filteredTimeLogs = timeLogs.filter(log => {
@@ -754,13 +696,13 @@ export default function UserProfileDetail({ userId, isSheet = false }: UserProfi
   // Full Page Layout - Redesigned to use Full Width Dashboard style
   return (
     <div className="flex-1 space-y-8 p-4 md:p-8 lg:p-12 w-full max-w-full animate-in fade-in duration-300">
-      
+
       {/* Sleek Glassmorphic Header Card */}
       <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-r from-card to-card/85 p-6 md:p-8 shadow-md">
         <div className="absolute top-0 right-0 -mt-4 -mr-4 h-32 w-32 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
-        
+
         <div className="flex flex-col lg:flex-row items-center lg:items-start justify-between gap-6 relative z-10">
-          
+
           {/* Avatar and Basic Details */}
           <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
             <div className="relative shrink-0">
@@ -911,7 +853,7 @@ export default function UserProfileDetail({ userId, isSheet = false }: UserProfi
         {/* Overview Tab Content */}
         <TabsContent value="overview" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full items-stretch">
-            
+
             <TimeTrackingCard
               thisWeekMinutes={thisWeekMinutes}
               changeType={changeType}
@@ -1167,7 +1109,7 @@ export default function UserProfileDetail({ userId, isSheet = false }: UserProfi
           </form>
         </DialogContent>
       </Dialog>
-      
+
     </div>
   )
 }

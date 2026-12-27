@@ -1,5 +1,6 @@
 "use client"
 
+import type { GroupSummary } from "@/types/api"
 import { Ticket } from "../dashboard/ticketsView"
 import { CalendarIcon, Loader2Icon } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -24,7 +25,7 @@ interface TicketDescriptionEditorProps {
   setEditDueDate: (date: string | undefined) => void
   editEstimatedHours: string
   setEditEstimatedHours: (hours: string) => void
-  projectGroups: any[]
+  projectGroups: GroupSummary[]
   isSaving: boolean
   handleSave: () => Promise<void>
 }
@@ -67,7 +68,7 @@ export default function TicketDescriptionEditor({
                 </SelectTrigger>
                 <SelectContent className="bg-popover border border-border/50 rounded-2xl shadow-xl z-[200] max-h-60 overflow-y-auto">
                   <SelectItem value="none" className="rounded-xl cursor-pointer">None</SelectItem>
-                  {projectGroups.map((g: any) => (
+                  {projectGroups.map((g) => (
                     <SelectItem key={g.id} value={g.id} className="rounded-xl cursor-pointer">
                       {g.name}
                     </SelectItem>

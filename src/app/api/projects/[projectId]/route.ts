@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma"
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/helpers/permission";
@@ -188,7 +189,7 @@ export async function PATCH(
         const body = await req.json();
         const { title, description, status, startDate, completedDate, targetDate, phase, category, memberIds, adminIds } = body;
 
-        const updateData: any = {};
+        const updateData: Prisma.ProjectUncheckedUpdateInput = {};
         if (title !== undefined) updateData.title = title;
         if (description !== undefined) updateData.description = description;
         if (status !== undefined) updateData.status = status as $Enums.ProjectStatus;

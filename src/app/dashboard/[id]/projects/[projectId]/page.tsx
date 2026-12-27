@@ -7,7 +7,7 @@ import axios from "axios"
 import { useSelector } from "react-redux"
 import { RootState } from "@/lib/store"
 import { Spinner } from "@/components/ui/spinner"
-import { FolderIcon, EditIcon, ArrowLeftIcon, MessageSquareIcon, UsersIcon, LayersIcon } from "lucide-react";
+import { FolderIcon, EditIcon, ArrowLeftIcon } from "lucide-react";
 
 import { ProjectDetail, getProjectStatusBadge, getProjectStatusLabel } from "@/components/project/utils";
 import ProjectOverview from "@/components/project/project-overview"
@@ -22,7 +22,7 @@ export default function ProjectDetailPage() {
   const params = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
-  
+
   const { id: userId, projectId } = params
   const { user } = useSelector((state: RootState) => state.user)
   const companyId = user?.company?.id
@@ -71,7 +71,7 @@ export default function ProjectDetailPage() {
         <FolderIcon className="size-10 text-destructive mb-3 animate-bounce" />
         <p className="font-semibold text-foreground">Project not found</p>
         <p className="text-sm text-muted-foreground mt-1">
-          This project might not exist or you don't have permission to view it.
+          This project might not exist or you don&apos;t have permission to view it.
         </p>
         <button 
           onClick={() => router.push(`/dashboard/${userId}`)}
@@ -92,7 +92,7 @@ export default function ProjectDetailPage() {
     <div className={`flex-1 min-w-0 flex flex-col w-full animate-in fade-in slide-in-from-bottom-4 duration-300 ${
       isMessagesTab ? "h-[calc(100vh-64px)] overflow-hidden" : "gap-6 p-6 md:p-8"
     }`}>
-      
+
       {isEditing ? (
         /* Edit Project Mode */
         <EditProjectForm 
